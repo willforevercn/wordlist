@@ -1,6 +1,14 @@
-export const APP_VERSION = '1.4.3';
+export const APP_VERSION = '1.4.4';
 
 export const VERSION_LOG = [
+  {
+    version: '1.4.4',
+    date: '2026-12-14',
+    changes: [
+      'Persisted Google OAuth session until token expiry so reopening or refreshing WordLog auto-syncs without tapping Sync.',
+      'Added automatic background sync on app launch, app resume, and reconnect (with silent token refresh attempt when previously signed in).',
+    ],
+  },
   {
     version: '1.4.3',
     date: '2026-12-14',

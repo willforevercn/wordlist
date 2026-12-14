@@ -924,3 +924,20 @@ googleDriveProvider.preload();
 // Initial render
 renderSyncStatus();
 renderList();
+
+// Auto-sync on startup if a valid session exists (or silent refresh succeeds)
+syncService.autoSyncIfPossible();
+
+// Auto-sync when returning to the app or coming back online
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const status = syncService.getStatus();
+  const lastTs = status.lastSyncedAt ? new Date(status.lastSyncedAt).getTime() : 0;
+  if (Date.now() - lastTs > 30_000) {
+    syncService.autoSyncIfPossible();
+  }
+});
+
+window.addEventListener('online', () => {
+  syncService.autoSyncIfPossible();
+});
