@@ -1,7 +1,7 @@
 {
-  "name": "Wordlist",
-  "short_name": "Wordlist",
-  "description": "Personal English-Chinese vocabulary list with automatic bilingual lookup.",
+  "name": "WordLog",
+  "short_name": "WordLog",
+  "description": "Personal English-Chinese vocabulary notebook (生词本) with pronunciation, comments, and Google Drive sync.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-name: Deploy Wordlist to GitHub Pages
+name: Deploy WordLog to GitHub Pages
 
 on:
   push:

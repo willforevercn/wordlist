@@ -585,7 +585,7 @@ async function handleRelookup() {
 function handleDeleteWord() {
   const entry = wordStorage.findById(state.activeWordId);
   if (!entry) return;
-  if (!window.confirm(`Delete "${entry.word}" from your word list?`)) return;
+  if (!window.confirm(`Delete "${entry.word}" from WordLog?`)) return;
 
   wordStorage.remove(entry.id);
   syncService.schedulePush();
@@ -707,7 +707,7 @@ function handleExportJson() {
   const a = document.createElement('a');
   const today = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `wordlist-backup-${today}.json`;
+  a.download = `wordlog-backup-${today}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('Exported JSON backup');
