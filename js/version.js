@@ -1,6 +1,14 @@
-export const APP_VERSION = '1.4.2';
+export const APP_VERSION = '1.4.3';
 
 export const VERSION_LOG = [
+  {
+    version: '1.4.3',
+    date: '2026-12-14',
+    changes: [
+      'Displayed the signed-in Google account email in Settings → Cloud Sync and on the Cloud Sync button tooltip.',
+      'Fixed unresponsive Google Sign-In button on Safari by preloading GIS and calling requestAccessToken() synchronously inside the tap gesture.',
+    ],
+  },
   {
     version: '1.4.2',
     date: '2026-12-14',

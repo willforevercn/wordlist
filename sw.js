@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordlog-shell-v9';
+const CACHE_NAME = 'wordlog-shell-v11';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

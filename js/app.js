@@ -78,6 +78,7 @@ const els = {
   settingsCloseBtn: document.getElementById('settings-close-btn'),
   syncStatusPill: document.getElementById('sync-status-pill'),
   syncLastTime: document.getElementById('sync-last-time'),
+  syncAccountText: document.getElementById('sync-account-text'),
   syncErrorText: document.getElementById('sync-error-text'),
   googleSigninBtn: document.getElementById('google-signin-btn'),
   syncNowBtn: document.getElementById('sync-now-btn'),
@@ -610,6 +611,20 @@ function renderSyncStatus(status = syncService.getStatus()) {
     ? `Last synced ${formatFullDateTime(status.lastSyncedAt)}`
     : '';
 
+  if (status.accountLabel) {
+    els.syncAccountText.textContent = status.signedIn
+      ? `Signed in as ${status.accountLabel}`
+      : `Last account: ${status.accountLabel}`;
+    els.syncAccountText.classList.remove('hidden');
+    els.syncHeaderBtn.title = status.signedIn
+      ? `Google Drive Sync (${status.accountLabel})`
+      : `Google Drive Sync (last: ${status.accountLabel})`;
+  } else {
+    els.syncAccountText.textContent = '';
+    els.syncAccountText.classList.add('hidden');
+    els.syncHeaderBtn.title = 'Google Drive Sync';
+  }
+
   if (status.lastError) {
     els.syncErrorText.textContent = status.lastError;
     els.syncErrorText.classList.remove('hidden');
@@ -864,6 +879,7 @@ els.syncNowBtn.addEventListener('click', handleManualSync);
 els.googleSignoutBtn.addEventListener('click', handleGoogleSignOut);
 els.saveGoogleClientIdBtn.addEventListener('click', () => {
   googleDriveProvider.setClientId(els.googleClientIdInput.value);
+  googleDriveProvider.preload();
   renderSettings();
   showToast(googleDriveProvider.isConfigured() ? 'Google Client ID saved' : 'Google Client ID cleared');
 });
@@ -900,6 +916,10 @@ syncService.subscribe((status) => {
     renderList();
   }
 });
+
+// Preload Google Identity Services in the background so iOS Safari allows
+// synchronous OAuth popup opening on the very first tap.
+googleDriveProvider.preload();
 
 // Initial render
 renderSyncStatus();
