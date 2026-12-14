@@ -10,6 +10,7 @@ import {
   formatTimeOnly,
   formatFullDateTime,
 } from './storage.js';
+import { syncService, googleDriveProvider } from './sync/index.js';
 
 // App UI state
 const state = {
@@ -70,9 +71,19 @@ const els = {
   editCancelBtn: document.getElementById('edit-cancel-btn'),
 
   // Settings Sheet
+  syncHeaderBtn: document.getElementById('sync-header-btn'),
   settingsBtn: document.getElementById('settings-btn'),
   settingsBackdrop: document.getElementById('settings-backdrop'),
   settingsCloseBtn: document.getElementById('settings-close-btn'),
+  syncStatusPill: document.getElementById('sync-status-pill'),
+  syncLastTime: document.getElementById('sync-last-time'),
+  syncErrorText: document.getElementById('sync-error-text'),
+  googleSigninBtn: document.getElementById('google-signin-btn'),
+  syncNowBtn: document.getElementById('sync-now-btn'),
+  googleSignoutBtn: document.getElementById('google-signout-btn'),
+  googleSetupDetails: document.getElementById('google-setup-details'),
+  googleClientIdInput: document.getElementById('google-client-id-input'),
+  saveGoogleClientIdBtn: document.getElementById('save-google-client-id-btn'),
   providerSelect: document.getElementById('provider-select'),
   providerDesc: document.getElementById('provider-desc'),
   customEndpointWrap: document.getElementById('custom-endpoint-wrap'),
@@ -399,6 +410,7 @@ async function handleAddWord(event) {
   try {
     const result = await dictionaryService.lookup(rawWord);
     const saved = wordStorage.add(result);
+    syncService.schedulePush();
     els.newWordInput.value = '';
     renderList();
 
@@ -414,6 +426,7 @@ async function handleAddWord(event) {
       word: rawWord,
       provider: 'manual',
     });
+    syncService.schedulePush();
     els.newWordInput.value = '';
     renderList();
     showToast(`Saved "${saved.word}" (lookup failed — tap Edit to add meanings)`, 3500);
@@ -530,6 +543,7 @@ function handleSaveEdit(event) {
     englishDefinitions: enDefs,
     notes: els.editNotes.value.trim(),
   });
+  syncService.schedulePush();
 
   renderList();
   openDetailSheet(state.activeWordId);
@@ -555,6 +569,7 @@ async function handleRelookup() {
         result.chineseDefinitions.length > 0 ? result.chineseDefinitions : entry.chineseDefinitions,
       provider: result.provider,
     });
+    syncService.schedulePush();
     renderList();
     openDetailSheet(entry.id);
     showToast(result.warnings?.length ? result.warnings[0] : 'Definition updated');
@@ -573,9 +588,86 @@ function handleDeleteWord() {
   if (!window.confirm(`Delete "${entry.word}" from your word list?`)) return;
 
   wordStorage.remove(entry.id);
+  syncService.schedulePush();
   closeDetailSheet();
   renderList();
   showToast(`Deleted "${entry.word}"`);
+}
+
+/* Cloud Sync UI */
+function renderSyncStatus(status = syncService.getStatus()) {
+  els.syncHeaderBtn.classList.toggle('connected', status.signedIn);
+  els.syncHeaderBtn.classList.toggle('syncing', status.syncing);
+  els.syncHeaderBtn.classList.toggle('error', Boolean(status.lastError) && !status.syncing);
+
+  if (status.syncing) {
+    els.syncStatusPill.textContent = 'Syncing…';
+    els.syncStatusPill.classList.add('connected');
+  } else if (status.signedIn) {
+    els.syncStatusPill.textContent = 'Connected';
+    els.syncStatusPill.classList.add('connected');
+  } else if (status.configured) {
+    els.syncStatusPill.textContent = 'Not signed in';
+    els.syncStatusPill.classList.remove('connected');
+  } else {
+    els.syncStatusPill.textContent = 'Not configured';
+    els.syncStatusPill.classList.remove('connected');
+  }
+
+  els.syncLastTime.textContent = status.lastSyncedAt
+    ? `Last synced ${formatFullDateTime(status.lastSyncedAt)}`
+    : '';
+
+  if (status.lastError) {
+    els.syncErrorText.textContent = status.lastError;
+    els.syncErrorText.classList.remove('hidden');
+  } else {
+    els.syncErrorText.textContent = '';
+    els.syncErrorText.classList.add('hidden');
+  }
+
+  els.googleSigninBtn.classList.toggle('hidden', status.signedIn);
+  els.googleSigninBtn.disabled = !status.configured || status.syncing;
+  els.syncNowBtn.classList.toggle('hidden', !status.signedIn);
+  els.syncNowBtn.disabled = status.syncing;
+  els.syncNowBtn.textContent = status.syncing ? 'Syncing…' : 'Sync Now';
+  els.googleSignoutBtn.classList.toggle('hidden', !status.signedIn);
+  els.googleSignoutBtn.disabled = status.syncing;
+}
+
+async function handleGoogleSignInAndSync() {
+  if (!googleDriveProvider.isConfigured()) {
+    openSettingsSheet();
+    els.googleSetupDetails.open = true;
+    showToast('Enter your Google OAuth Client ID first');
+    return;
+  }
+  try {
+    const res = await syncService.signInAndSync();
+    renderList();
+    if (res) {
+      showToast(`Synced ${res.totalActive} word${res.totalActive === 1 ? '' : 's'} with Google Drive`);
+    }
+  } catch (err) {
+    showToast(err.message || 'Google Drive sync failed', 3500);
+  }
+}
+
+async function handleManualSync() {
+  try {
+    const res = await syncService.syncNow();
+    renderList();
+    if (res) {
+      showToast(`Synced ${res.totalActive} word${res.totalActive === 1 ? '' : 's'} with Google Drive`);
+    }
+  } catch (err) {
+    showToast(err.message || 'Sync failed', 3500);
+  }
+}
+
+async function handleGoogleSignOut() {
+  await syncService.signOut();
+  showToast('Signed out of Google Drive');
 }
 
 /* Settings Sheet */
@@ -593,6 +685,10 @@ function renderSettings() {
   els.providerDesc.textContent = active?.description || '';
   els.customEndpointInput.value = getCustomEndpointUrl();
   els.customEndpointWrap.classList.toggle('hidden', active?.id !== 'custom-endpoint');
+
+  els.googleClientIdInput.value = googleDriveProvider.getClientId();
+  els.googleSetupDetails.open = !googleDriveProvider.isConfigured();
+  renderSyncStatus();
 }
 
 function openSettingsSheet() {
@@ -623,6 +719,7 @@ async function handleImportJson(event) {
   try {
     const text = await file.text();
     const { addedCount } = wordStorage.importJson(text);
+    syncService.schedulePush();
     renderList();
     showToast(`Imported ${addedCount} new word${addedCount === 1 ? '' : 's'}`);
   } catch (err) {
@@ -723,6 +820,7 @@ els.detailCommentForm.addEventListener('submit', (e) => {
   if (!state.activeWordId) return;
   const nextComment = els.detailCommentInput.value.trim();
   wordStorage.update(state.activeWordId, { notes: nextComment });
+  syncService.schedulePush();
   renderList();
   openDetailSheet(state.activeWordId);
   showToast(nextComment ? 'Comment saved' : 'Comment cleared');
@@ -736,7 +834,30 @@ els.editCancelBtn.addEventListener('click', () => {
 });
 els.detailEditForm.addEventListener('submit', handleSaveEdit);
 
-// Settings Sheet events
+// Settings & Cloud Sync Sheet events
+els.syncHeaderBtn.addEventListener('click', () => {
+  const status = syncService.getStatus();
+  if (!status.configured) {
+    openSettingsSheet();
+    els.googleSetupDetails.open = true;
+    showToast('Set up Google Client ID to enable cloud sync');
+    return;
+  }
+  if (!status.signedIn) {
+    handleGoogleSignInAndSync();
+  } else {
+    handleManualSync();
+  }
+});
+els.googleSigninBtn.addEventListener('click', handleGoogleSignInAndSync);
+els.syncNowBtn.addEventListener('click', handleManualSync);
+els.googleSignoutBtn.addEventListener('click', handleGoogleSignOut);
+els.saveGoogleClientIdBtn.addEventListener('click', () => {
+  googleDriveProvider.setClientId(els.googleClientIdInput.value);
+  renderSettings();
+  showToast(googleDriveProvider.isConfigured() ? 'Google Client ID saved' : 'Google Client ID cleared');
+});
+
 els.settingsBtn.addEventListener('click', openSettingsSheet);
 els.settingsCloseBtn.addEventListener('click', closeSettingsSheet);
 els.settingsBackdrop.addEventListener('click', (e) => {
@@ -763,5 +884,13 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+syncService.subscribe((status) => {
+  renderSyncStatus(status);
+  if (!status.syncing && status.lastSyncedAt) {
+    renderList();
+  }
+});
+
 // Initial render
+renderSyncStatus();
 renderList();
