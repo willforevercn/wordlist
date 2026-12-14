@@ -93,45 +93,114 @@ function showToast(message, durationMs = 2600) {
 }
 
 let activeAudio = null;
+let activeUtterance = null;
+let speakingResetTimer = null;
+let cachedEnglishVoice = null;
+
+function pickEnglishVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) return null;
+  // Prefer local en-US voice (e.g. Samantha on iOS), then any en-US, then any English voice
+  return (
+    voices.find((v) => v.lang === 'en-US' && v.localService) ||
+    voices.find((v) => v.lang === 'en-US') ||
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en') && v.localService) ||
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en')) ||
+    null
+  );
+}
+
+if ('speechSynthesis' in window) {
+  cachedEnglishVoice = pickEnglishVoice();
+  if (typeof window.speechSynthesis.addEventListener === 'function') {
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
+      cachedEnglishVoice = pickEnglishVoice();
+    });
+  }
+}
+
+function normalizeAudioUrl(url) {
+  const trimmed = String(url || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('//')) return `https:${trimmed}`;
+  return trimmed;
+}
 
 /**
- * Pronounce a word using recorded audio if available, with Web Speech API
- * (SpeechSynthesis) fallback so every word can be pronounced even offline.
+ * Pronounce a word reliably on iOS Safari and desktop browsers.
+ *
+ * Uses Web Speech API synchronously inside the user tap gesture so iOS Safari
+ * never blocks playback due to async gesture expiration or unconditional
+ * `speechSynthesis.cancel()` bugs. Falls back to dictionary audio if
+ * SpeechSynthesis is unavailable.
  */
 function pronounceWord(entry, triggerBtn = null) {
   if (!entry?.word) return;
 
   const setSpeaking = (speaking) => {
+    clearTimeout(speakingResetTimer);
     if (triggerBtn) triggerBtn.classList.toggle('speaking', speaking);
+    if (speaking) {
+      // Safety reset in case iOS Safari omits the onend callback
+      speakingResetTimer = setTimeout(() => {
+        if (triggerBtn) triggerBtn.classList.remove('speaking');
+      }, 4000);
+    }
   };
 
-  // Stop any ongoing playback
   if (activeAudio) {
     activeAudio.pause();
     activeAudio = null;
   }
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
+
+  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
+  if (synth && typeof SpeechSynthesisUtterance !== 'undefined') {
+    const startUtterance = () => {
+      const utterance = new SpeechSynthesisUtterance(entry.word);
+      utterance.lang = 'en-US';
+      utterance.volume = 1;
+      utterance.rate = 0.95;
+      utterance.pitch = 1;
+
+      const voice = cachedEnglishVoice || pickEnglishVoice();
+      if (voice) {
+        cachedEnglishVoice = voice;
+        utterance.voice = voice;
+      }
+
+      // Hold a strong reference so iOS WebKit does not GC the utterance mid-speech
+      activeUtterance = utterance;
+      utterance.onstart = () => setSpeaking(true);
+      utterance.onend = () => {
+        if (activeUtterance === utterance) activeUtterance = null;
+        setSpeaking(false);
+      };
+      utterance.onerror = () => {
+        if (activeUtterance === utterance) activeUtterance = null;
+        setSpeaking(false);
+      };
+
+      setSpeaking(true);
+      synth.speak(utterance);
+    };
+
+    // Important iOS Safari fix: calling synth.cancel() when idle causes Safari to
+    // silently drop the immediately following synth.speak() call.
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      setTimeout(startUtterance, 60);
+    } else {
+      startUtterance();
+    }
+    return;
   }
 
-  const speakWithTTS = () => {
-    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      setSpeaking(false);
-      showToast('Pronunciation is not supported in this browser');
-      return;
-    }
-    const utterance = new SpeechSynthesisUtterance(entry.word);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.95;
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
-  };
-
-  if (entry.audioUrl) {
-    const audio = new Audio(entry.audioUrl);
+  // Fallback for browsers without SpeechSynthesis
+  const audioUrl = normalizeAudioUrl(entry.audioUrl);
+  if (audioUrl) {
+    const audio = new Audio(audioUrl);
+    audio.playsInline = true;
     activeAudio = audio;
     setSpeaking(true);
     audio.onended = () => {
@@ -140,14 +209,16 @@ function pronounceWord(entry, triggerBtn = null) {
     };
     audio.onerror = () => {
       if (activeAudio === audio) activeAudio = null;
-      speakWithTTS();
+      setSpeaking(false);
+      showToast('Could not play pronunciation audio');
     };
     audio.play().catch(() => {
       if (activeAudio === audio) activeAudio = null;
-      speakWithTTS();
+      setSpeaking(false);
+      showToast('Could not play pronunciation audio');
     });
   } else {
-    speakWithTTS();
+    showToast('Pronunciation is not supported in this browser');
   }
 }
 
