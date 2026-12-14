@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Privacy Policy — WordLog</title>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --surface: #ffffff;
+      --text: #1c1c1e;
+      --secondary: #636366;
+      --accent: #007aff;
+      --border: rgba(60, 60, 67, 0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --text: #f2f2f7;
+        --secondary: #aeaeb2;
+        --accent: #0a84ff;
+        --border: rgba(235, 235, 245, 0.16);
+      }
+    }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 22px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+    }
+    .updated {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--secondary);
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 17px;
+    }
+    p, li {
+      font-size: 15px;
+      color: var(--text);
+    }
+    ul {
+      padding-left: 20px;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 16px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back-link" href="./">← Back to WordLog</a>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Last updated: December 14, 2026</p>
+
+    <p>
+      <strong>WordLog</strong> is a static, client-side vocabulary notebook web app hosted on GitHub Pages.
+      WordLog has <strong>no backend server</strong> and does not collect, sell, share, or track your personal data.
+    </p>
+
+    <h2>1. Local Data Storage</h2>
+    <p>
+      Your saved words, definitions, comments, and settings are stored locally in your browser's
+      <code>localStorage</code> on your device.
+    </p>
+
+    <h2>2. Optional Google Drive Sync</h2>
+    <p>
+      If you choose to sign in with Google to enable cloud sync, WordLog requests only two narrow permissions:
+    </p>
+    <ul>
+      <li>
+        <code>https://www.googleapis.com/auth/drive.appdata</code> — used solely to read and write a single file
+        (<code>wordlist-data.json</code>) in your own private Google Drive App Data folder. WordLog cannot view,
+        edit, or delete any of your other Google Drive files.
+      </li>
+      <li>
+        <code>https://www.googleapis.com/auth/userinfo.email</code> — used solely to display which Google account
+        is currently signed in inside WordLog's Settings screen.
+      </li>
+    </ul>
+    <p>
+      All communication happens directly between your browser and Google's APIs. WordLog never transmits your
+      Google account information or word list to any third-party analytics or developer server.
+    </p>
+
+    <h2>3. Dictionary Lookups</h2>
+    <p>
+      When you add a new word, WordLog queries the configured dictionary/translation API (by default,
+      Free Dictionary API and MyMemory Translation API) with only the word or definition text being looked up.
+    </p>
+
+    <h2>4. Data Control &amp; Deletion</h2>
+    <ul>
+      <li>You can sign out anytime inside <strong>Settings → Cloud Sync</strong>.</li>
+      <li>You can revoke WordLog's Google Drive access or delete its App Data folder anytime from your Google Account's <strong>Google Drive → Settings → Manage Apps</strong> page.</li>
+      <li>You can clear local device data anytime via your browser settings.</li>
+    </ul>
+
+    <h2>5. Contact</h2>
+    <p>
+      If you have questions about this Privacy Policy, contact:
+      <a href="mailto:willforever.cn@gmail.com">willforever.cn@gmail.com</a>.
+    </p>
+  </main>
+</body>
+</html>
