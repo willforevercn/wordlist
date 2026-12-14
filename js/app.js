@@ -49,8 +49,12 @@ const els = {
   detailZhMain: document.getElementById('detail-zh-main'),
   detailZhDefs: document.getElementById('detail-zh-defs'),
   detailEnDefs: document.getElementById('detail-en-defs'),
-  detailNotesSection: document.getElementById('detail-notes-section'),
-  detailNotesText: document.getElementById('detail-notes-text'),
+  detailCommentSection: document.getElementById('detail-comment-section'),
+  detailCommentToggleBtn: document.getElementById('detail-comment-toggle-btn'),
+  detailCommentText: document.getElementById('detail-comment-text'),
+  detailCommentForm: document.getElementById('detail-comment-form'),
+  detailCommentInput: document.getElementById('detail-comment-input'),
+  detailCommentCancelBtn: document.getElementById('detail-comment-cancel-btn'),
   detailProviderCaption: document.getElementById('detail-provider-caption'),
   detailRelookupBtn: document.getElementById('detail-relookup-btn'),
   detailEditBtn: document.getElementById('detail-edit-btn'),
@@ -86,6 +90,65 @@ function showToast(message, durationMs = 2600) {
   toastTimer = setTimeout(() => {
     els.toast.classList.add('hidden');
   }, durationMs);
+}
+
+let activeAudio = null;
+
+/**
+ * Pronounce a word using recorded audio if available, with Web Speech API
+ * (SpeechSynthesis) fallback so every word can be pronounced even offline.
+ */
+function pronounceWord(entry, triggerBtn = null) {
+  if (!entry?.word) return;
+
+  const setSpeaking = (speaking) => {
+    if (triggerBtn) triggerBtn.classList.toggle('speaking', speaking);
+  };
+
+  // Stop any ongoing playback
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio = null;
+  }
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  const speakWithTTS = () => {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      setSpeaking(false);
+      showToast('Pronunciation is not supported in this browser');
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(entry.word);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.95;
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  if (entry.audioUrl) {
+    const audio = new Audio(entry.audioUrl);
+    activeAudio = audio;
+    setSpeaking(true);
+    audio.onended = () => {
+      if (activeAudio === audio) activeAudio = null;
+      setSpeaking(false);
+    };
+    audio.onerror = () => {
+      if (activeAudio === audio) activeAudio = null;
+      speakWithTTS();
+    };
+    audio.play().catch(() => {
+      if (activeAudio === audio) activeAudio = null;
+      speakWithTTS();
+    });
+  } else {
+    speakWithTTS();
+  }
 }
 
 function escapeHtml(str) {
@@ -175,18 +238,39 @@ function renderList() {
               ? formatTimeOnly(w.createdAt)
               : formatFullDateTime(w.createdAt);
 
+          const commentLine =
+            w.notes && w.notes.trim()
+              ? `<div class="word-comment-preview">💬 ${escapeHtml(w.notes.trim())}</div>`
+              : '';
+
           return `
-            <button type="button" class="word-card" data-word-id="${escapeHtml(w.id)}">
+            <div class="word-card" role="button" tabindex="0" data-word-id="${escapeHtml(w.id)}">
               <div class="word-card-top">
                 <div class="word-title-wrap">
                   <span class="word-text">${escapeHtml(w.word)}</span>
                   ${w.phonetic ? `<span class="phonetic">${escapeHtml(w.phonetic)}</span>` : ''}
                 </div>
-                <span class="word-time">${escapeHtml(timeText)}</span>
+                <div class="word-card-right">
+                  <span class="word-time">${escapeHtml(timeText)}</span>
+                  <button
+                    type="button"
+                    class="card-speak-btn"
+                    data-speak-id="${escapeHtml(w.id)}"
+                    aria-label="Pronounce ${escapeHtml(w.word)}"
+                    title="Pronounce"
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                  </button>
+                </div>
               </div>
               ${zhLine}
               <div class="word-en-preview">${enPreview}</div>
-            </button>
+              ${commentLine}
+            </div>
           `;
         })
         .join('');
@@ -281,13 +365,7 @@ function openDetailSheet(wordId) {
   els.detailPhonetic.textContent = entry.phonetic || '';
   els.detailTimestamp.textContent = `Added ${formatFullDateTime(entry.createdAt)}`;
 
-  if (entry.audioUrl) {
-    els.detailAudioBtn.classList.remove('hidden');
-    els.detailAudioBtn.dataset.audioUrl = entry.audioUrl;
-  } else {
-    els.detailAudioBtn.classList.add('hidden');
-    els.detailAudioBtn.dataset.audioUrl = '';
-  }
+  els.detailAudioBtn.dataset.wordId = entry.id;
 
   // Chinese section
   els.detailZhMain.textContent = entry.chineseTranslation || '暂无中文释义 (Tap Edit to add)';
@@ -312,13 +390,17 @@ function openDetailSheet(wordId) {
     els.detailEnDefs.innerHTML = '<li>No English explanation yet. Tap Edit or Re-lookup.</li>';
   }
 
-  // Notes section
-  if (entry.notes && entry.notes.trim()) {
-    els.detailNotesSection.classList.remove('hidden');
-    els.detailNotesText.textContent = entry.notes;
-  } else {
-    els.detailNotesSection.classList.add('hidden');
-  }
+  // Customized Comment section (always visible for quick commenting)
+  const hasComment = Boolean(entry.notes && entry.notes.trim());
+  els.detailCommentText.textContent = hasComment
+    ? entry.notes.trim()
+    : 'No comment yet. Tap Add Comment to write your own note.';
+  els.detailCommentText.classList.toggle('empty', !hasComment);
+  els.detailCommentText.classList.remove('hidden');
+  els.detailCommentToggleBtn.textContent = hasComment ? 'Edit Comment' : 'Add Comment';
+  els.detailCommentToggleBtn.classList.remove('hidden');
+  els.detailCommentForm.classList.add('hidden');
+  els.detailCommentInput.value = entry.notes || '';
 
   els.detailProviderCaption.textContent = `Source: ${entry.provider || 'manual'}`;
 
@@ -507,8 +589,25 @@ els.searchInput.addEventListener('input', (e) => {
 });
 
 els.wordList.addEventListener('click', (e) => {
+  const speakBtn = e.target.closest('.card-speak-btn');
+  if (speakBtn?.dataset.speakId) {
+    e.stopPropagation();
+    const entry = wordStorage.findById(speakBtn.dataset.speakId);
+    if (entry) pronounceWord(entry, speakBtn);
+    return;
+  }
   const card = e.target.closest('.word-card');
   if (card?.dataset.wordId) {
+    openDetailSheet(card.dataset.wordId);
+  }
+});
+
+els.wordList.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (e.target.closest('.card-speak-btn')) return;
+  const card = e.target.closest('.word-card');
+  if (card?.dataset.wordId) {
+    e.preventDefault();
     openDetailSheet(card.dataset.wordId);
   }
 });
@@ -528,10 +627,34 @@ els.detailBackdrop.addEventListener('click', (e) => {
   if (e.target === els.detailBackdrop) closeDetailSheet();
 });
 els.detailAudioBtn.addEventListener('click', () => {
-  const url = els.detailAudioBtn.dataset.audioUrl;
-  if (!url) return;
-  const audio = new Audio(url);
-  audio.play().catch(() => showToast('Could not play audio'));
+  const entry = wordStorage.findById(state.activeWordId);
+  if (entry) pronounceWord(entry, els.detailAudioBtn);
+});
+
+els.detailCommentToggleBtn.addEventListener('click', () => {
+  const entry = wordStorage.findById(state.activeWordId);
+  if (!entry) return;
+  els.detailCommentInput.value = entry.notes || '';
+  els.detailCommentText.classList.add('hidden');
+  els.detailCommentToggleBtn.classList.add('hidden');
+  els.detailCommentForm.classList.remove('hidden');
+  els.detailCommentInput.focus();
+});
+
+els.detailCommentCancelBtn.addEventListener('click', () => {
+  els.detailCommentForm.classList.add('hidden');
+  els.detailCommentText.classList.remove('hidden');
+  els.detailCommentToggleBtn.classList.remove('hidden');
+});
+
+els.detailCommentForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!state.activeWordId) return;
+  const nextComment = els.detailCommentInput.value.trim();
+  wordStorage.update(state.activeWordId, { notes: nextComment });
+  renderList();
+  openDetailSheet(state.activeWordId);
+  showToast(nextComment ? 'Comment saved' : 'Comment cleared');
 });
 els.detailRelookupBtn.addEventListener('click', handleRelookup);
 els.detailEditBtn.addEventListener('click', openEditMode);
