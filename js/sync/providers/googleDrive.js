@@ -66,6 +66,73 @@ export class GoogleDriveSyncProvider extends SyncProvider {
     this.remoteFileId = null;
     this.tokenClient = null;
     this.tokenClientForId = null;
+    this.pendingAuth = null;
+  }
+
+  /**
+   * Preload Google Identity Services in the background so `signIn()` can call
+   * `requestAccessToken()` synchronously inside the user's tap gesture (required
+   * by iOS Safari's popup blocker).
+   */
+  preload() {
+    if (!this.isConfigured()) return;
+    loadGoogleIdentityScript()
+      .then(() => {
+        this.#ensureTokenClient();
+      })
+      .catch(() => {
+        // Non-fatal while offline; will retry when user taps Sign in
+      });
+  }
+
+  #ensureTokenClient() {
+    if (!window.google?.accounts?.oauth2 || !this.clientId) return null;
+    if (this.tokenClient && this.tokenClientForId === this.clientId) {
+      return this.tokenClient;
+    }
+
+    this.tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: this.clientId,
+      scope: DRIVE_SCOPE,
+      callback: (response) => this.#handleTokenResponse(response),
+      error_callback: (err) => this.#handleTokenError(err),
+    });
+    this.tokenClientForId = this.clientId;
+    return this.tokenClient;
+  }
+
+  #handleTokenResponse(response) {
+    const pending = this.pendingAuth;
+    this.pendingAuth = null;
+    if (!pending) return;
+
+    if (response?.error) {
+      pending.reject(new Error(response.error_description || response.error));
+      return;
+    }
+    if (!response?.access_token) {
+      pending.reject(new Error('No access token returned by Google.'));
+      return;
+    }
+
+    this.accessToken = response.access_token;
+    const expiresInSec = Number(response.expires_in) || 3600;
+    this.tokenExpiresAt = Date.now() + expiresInSec * 1000;
+    this.#fetchAccountEmail().finally(() => pending.resolve(true));
+  }
+
+  #handleTokenError(err) {
+    const pending = this.pendingAuth;
+    this.pendingAuth = null;
+    if (!pending) return;
+
+    let msg = err?.message || 'Google sign-in failed.';
+    if (err?.type === 'popup_closed') {
+      msg = 'Sign-in popup was closed.';
+    } else if (err?.type === 'popup_failed_to_open') {
+      msg = 'Sign-in popup was blocked by browser — tap Sign in again or allow popups.';
+    }
+    pending.reject(new Error(msg));
   }
 
   #loadAccountEmail() {
@@ -164,49 +231,34 @@ export class GoogleDriveSyncProvider extends SyncProvider {
     return this.accountEmail;
   }
 
-  async signIn({ prompt = '' } = {}) {
+  signIn({ prompt = '' } = {}) {
     if (!this.isConfigured()) {
-      throw new Error('Google OAuth Client ID is not configured yet.');
+      return Promise.reject(new Error('Google OAuth Client ID is not configured yet.'));
     }
 
-    await loadGoogleIdentityScript();
-    if (!window.google?.accounts?.oauth2) {
-      throw new Error('Google Identity Services failed to initialize.');
+    // If GIS is already preloaded, invoke requestAccessToken() SYNCHRONOUSLY
+    // inside the click gesture so iOS Safari never blocks the OAuth popup.
+    const tokenClient = this.#ensureTokenClient();
+    if (tokenClient) {
+      return new Promise((resolve, reject) => {
+        if (this.pendingAuth) {
+          this.pendingAuth.reject(new Error('Previous sign-in was superseded.'));
+        }
+        this.pendingAuth = { resolve, reject };
+        try {
+          tokenClient.requestAccessToken({ prompt });
+        } catch (err) {
+          this.pendingAuth = null;
+          reject(err);
+        }
+      });
     }
 
-    return new Promise((resolve, reject) => {
-      if (!this.tokenClient || this.tokenClientForId !== this.clientId) {
-        this.tokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: this.clientId,
-          scope: DRIVE_SCOPE,
-          callback: () => {},
-        });
-        this.tokenClientForId = this.clientId;
-      }
-
-      this.tokenClient.callback = (response) => {
-        if (response?.error) {
-          reject(new Error(response.error_description || response.error));
-          return;
-        }
-        if (!response?.access_token) {
-          reject(new Error('No access token returned by Google.'));
-          return;
-        }
-        this.accessToken = response.access_token;
-        const expiresInSec = Number(response.expires_in) || 3600;
-        this.tokenExpiresAt = Date.now() + expiresInSec * 1000;
-        this.#fetchAccountEmail().finally(() => resolve(true));
-      };
-
-      this.tokenClient.error_callback = (err) => {
-        const msg = err?.type === 'popup_closed'
-          ? 'Sign-in popup was closed.'
-          : err?.message || 'Google sign-in failed.';
-        reject(new Error(msg));
-      };
-
-      this.tokenClient.requestAccessToken({ prompt });
+    // GIS not yet loaded (slow connection or just configured): load it now and
+    // ask the user to tap once more so Safari allows the popup synchronously.
+    return loadGoogleIdentityScript().then(() => {
+      this.#ensureTokenClient();
+      throw new Error('Google Sign-In is ready — please tap Sign in again.');
     });
   }
 

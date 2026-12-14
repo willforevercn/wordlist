@@ -6,6 +6,7 @@ export const VERSION_LOG = [
     date: '2026-12-14',
     changes: [
       'Displayed the signed-in Google account email in Settings → Cloud Sync and on the Cloud Sync button tooltip.',
+      'Fixed unresponsive Google Sign-In button on Safari by preloading GIS and calling requestAccessToken() synchronously inside the tap gesture.',
     ],
   },
   {

@@ -879,6 +879,7 @@ els.syncNowBtn.addEventListener('click', handleManualSync);
 els.googleSignoutBtn.addEventListener('click', handleGoogleSignOut);
 els.saveGoogleClientIdBtn.addEventListener('click', () => {
   googleDriveProvider.setClientId(els.googleClientIdInput.value);
+  googleDriveProvider.preload();
   renderSettings();
   showToast(googleDriveProvider.isConfigured() ? 'Google Client ID saved' : 'Google Client ID cleared');
 });
@@ -915,6 +916,10 @@ syncService.subscribe((status) => {
     renderList();
   }
 });
+
+// Preload Google Identity Services in the background so iOS Safari allows
+// synchronous OAuth popup opening on the very first tap.
+googleDriveProvider.preload();
 
 // Initial render
 renderSyncStatus();

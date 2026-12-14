@@ -4,6 +4,7 @@ All notable changes to **WordLog** are documented in this file.
 
 ## v1.4.3 — 2026-12-14
 - Displayed the signed-in Google account email (`Signed in as ...`) in **Settings → Cloud Sync · Google Drive** and in the top-bar Cloud Sync tooltip.
+- Fixed intermittent unresponsive **Sign in with Google** button on Safari by preloading Google Identity Services, invoking `requestAccessToken()` synchronously inside the tap gesture, and wiring `error_callback` directly into `initTokenClient()`.
 
 ## v1.4.2 — 2026-12-14
 - Moved **Comment · 备注** above Chinese and English explanations in the Word Detail sheet and Edit form.
