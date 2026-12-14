@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordlog-shell-v13';
+const CACHE_NAME = 'wordlog-shell-v14';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -47,10 +47,10 @@ self.addEventListener('fetch', (event) => {
   // Only cache same-origin app shell assets; let external dictionary APIs go straight to network
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for app shell so new deploys appear on the very first refresh,
-  // with automatic cache fallback when offline.
+  // Network-first with HTTP revalidation (`cache: 'no-cache'`) so GitHub Pages'
+  // 10-minute Cache-Control header never serves stale CSS/JS after a deploy.
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();

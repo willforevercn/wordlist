@@ -2,6 +2,9 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.5.1 — 2026-12-14
+- Added versioned cache-busting query strings (`?v=1.5.1`) to `style.css` and `app.js` and enabled HTTP revalidation (`cache: 'no-cache'`) in `sw.js` so GitHub Pages' 10-minute HTTP cache never serves mismatched old CSS/JS after a deploy.
+
 ## v1.5.0 — 2026-12-14
 - Added **Flashcard Review Mode** (`By Date | By A–Z | Review`) that randomly samples unmastered (`New` + `Learning`) words within the chosen time range (**All / Today / 7 Days**).
 - Added **Review Round Size** configuration in **Settings** (choose up to 2 quick-select options shown on the Review screen; default **10 / 20**, including **All**).
