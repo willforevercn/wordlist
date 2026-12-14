@@ -110,8 +110,8 @@
           <h2 id="detail-word-title"></h2>
           <div class="detail-meta-row">
             <span id="detail-phonetic" class="phonetic"></span>
-            <button id="detail-audio-btn" class="audio-btn hidden" type="button" aria-label="Play pronunciation">
-              🔊 Listen
+            <button id="detail-audio-btn" class="audio-btn" type="button" aria-label="Pronounce word">
+              🔊 Pronounce
             </button>
           </div>
         </div>
@@ -134,9 +134,19 @@
             <ul id="detail-en-defs" class="en-def-list"></ul>
           </section>
 
-          <section id="detail-notes-section" class="detail-section hidden">
-            <h3>Notes</h3>
-            <p id="detail-notes-text" class="notes-text"></p>
+          <section id="detail-comment-section" class="detail-section comment-section">
+            <div class="section-header-row">
+              <h3>Comment · 备注</h3>
+              <button id="detail-comment-toggle-btn" class="text-action-btn" type="button">Add Comment</button>
+            </div>
+            <p id="detail-comment-text" class="comment-text"></p>
+            <form id="detail-comment-form" class="comment-form hidden">
+              <textarea id="detail-comment-input" rows="3" placeholder="Add your own comment, example, or memory hook…"></textarea>
+              <div class="comment-form-actions">
+                <button id="detail-comment-cancel-btn" class="secondary-btn small-btn" type="button">Cancel</button>
+                <button type="submit" class="primary-btn small-btn">Save Comment</button>
+              </div>
+            </form>
           </section>
 
           <div id="detail-provider-caption" class="provider-caption"></div>
@@ -167,7 +177,7 @@
             <textarea id="edit-en-defs" rows="4" placeholder="noun: ..."></textarea>
           </label>
           <label>
-            <span>Personal Notes</span>
+            <span>Customized Comment</span>
             <textarea id="edit-notes" rows="2" placeholder="Memory hook, context, etc."></textarea>
           </label>
           <div class="sheet-actions">
