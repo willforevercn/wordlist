@@ -1,0 +1,44 @@
+export const APP_VERSION = '1.4.0';
+
+export const VERSION_LOG = [
+  {
+    version: '1.4.0',
+    date: '2026-12-14',
+    changes: [
+      'Renamed app to WordLog across UI, PWA manifest, and iOS Home Screen title.',
+      'Added in-app Version Log in Settings and CHANGELOG.md.',
+    ],
+  },
+  {
+    version: '1.3.0',
+    date: '2026-12-14',
+    changes: [
+      'Added pluggable Cloud Sync layer with Google Drive (appDataFolder) support.',
+      'Added soft-delete tombstones and two-way timestamp merge across devices.',
+    ],
+  },
+  {
+    version: '1.2.0',
+    date: '2026-12-14',
+    changes: [
+      'Fixed iPhone Safari pronunciation using synchronous Web Speech API playback.',
+      'Equalized Cancel and Save Comment button sizes.',
+    ],
+  },
+  {
+    version: '1.1.0',
+    date: '2026-12-13',
+    changes: [
+      'Added one-tap word pronunciation on cards and in the detail sheet.',
+      'Added customized comments with inline editing and card previews.',
+    ],
+  },
+  {
+    version: '1.0.0',
+    date: '2026-12-13',
+    changes: [
+      'Initial iOS PWA release with bilingual English & Chinese lookup.',
+      'Added timestamp recording, By Date & By A–Z views, search, and JSON backup.',
+    ],
+  },
+];

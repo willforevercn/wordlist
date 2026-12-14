@@ -11,6 +11,7 @@ import {
   formatFullDateTime,
 } from './storage.js';
 import { syncService, googleDriveProvider } from './sync/index.js';
+import { APP_VERSION, VERSION_LOG } from './version.js';
 
 // App UI state
 const state = {
@@ -91,6 +92,8 @@ const els = {
   saveEndpointBtn: document.getElementById('save-endpoint-btn'),
   exportBtn: document.getElementById('export-btn'),
   importFileInput: document.getElementById('import-file-input'),
+  appVersionBadge: document.getElementById('app-version-badge'),
+  versionLogList: document.getElementById('version-log-list'),
 };
 
 let toastTimer = null;
@@ -689,6 +692,24 @@ function renderSettings() {
   els.googleClientIdInput.value = googleDriveProvider.getClientId();
   els.googleSetupDetails.open = !googleDriveProvider.isConfigured();
   renderSyncStatus();
+  renderVersionLog();
+}
+
+function renderVersionLog() {
+  els.appVersionBadge.textContent = `v${APP_VERSION}`;
+  els.versionLogList.innerHTML = VERSION_LOG.map(
+    (entry) => `
+      <div class="version-entry">
+        <div class="version-entry-header">
+          <span class="version-entry-tag">v${escapeHtml(entry.version)}</span>
+          <span class="version-entry-date">${escapeHtml(entry.date)}</span>
+        </div>
+        <ul>
+          ${entry.changes.map((c) => `<li>${escapeHtml(c)}</li>`).join('')}
+        </ul>
+      </div>
+    `
+  ).join('');
 }
 
 function openSettingsSheet() {

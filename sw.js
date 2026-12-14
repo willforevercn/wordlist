@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordlog-shell-v5';
+const CACHE_NAME = 'wordlog-shell-v6';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const APP_SHELL_ASSETS = [
   './css/style.css',
   './js/app.js',
   './js/storage.js',
+  './js/version.js',
   './js/dictionary/index.js',
   './js/dictionary/types.js',
   './js/dictionary/providers/freeDictionaryMyMemory.js',
