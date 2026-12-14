@@ -23,28 +23,49 @@ function saveRaw(entries) {
 }
 
 export const wordStorage = {
+  /**
+   * Returns all active (non-deleted) words.
+   */
   getAll() {
+    return loadRaw().filter((item) => !item.deletedAt);
+  },
+
+  /**
+   * Returns all records including soft-deleted tombstones (used by cloud sync).
+   */
+  getAllIncludingDeleted() {
     return loadRaw();
   },
 
+  /**
+   * Replaces the raw stored record array (used by cloud sync after merge).
+   */
+  replaceAllRaw(entries) {
+    saveRaw(Array.isArray(entries) ? entries : []);
+  },
+
   findById(id) {
-    return loadRaw().find((item) => item.id === id) || null;
+    return loadRaw().find((item) => item.id === id && !item.deletedAt) || null;
   },
 
   findByWord(word) {
     const normalized = String(word || '').trim().toLowerCase();
     if (!normalized) return null;
-    return loadRaw().find((item) => item.normalized === normalized) || null;
+    return loadRaw().find((item) => item.normalized === normalized && !item.deletedAt) || null;
   },
 
   add(lookupResult) {
     const entries = loadRaw();
     const now = new Date().toISOString();
     const word = String(lookupResult.word || '').trim();
+    const normalized = word.toLowerCase();
+
+    // If a soft-deleted tombstone exists for this word, resurrect it cleanly
+    const existingIdx = entries.findIndex((item) => item.normalized === normalized && item.deletedAt);
     const entry = {
-      id: generateId(),
+      id: existingIdx !== -1 ? entries[existingIdx].id : generateId(),
       word,
-      normalized: word.toLowerCase(),
+      normalized,
       phonetic: lookupResult.phonetic || '',
       audioUrl: lookupResult.audioUrl || '',
       englishDefinitions: Array.isArray(lookupResult.englishDefinitions)
@@ -58,7 +79,12 @@ export const wordStorage = {
       provider: lookupResult.provider || 'manual',
       createdAt: lookupResult.createdAt || now,
       updatedAt: now,
+      deletedAt: null,
     };
+
+    if (existingIdx !== -1) {
+      entries.splice(existingIdx, 1);
+    }
     entries.unshift(entry);
     saveRaw(entries);
     return entry;
@@ -66,7 +92,7 @@ export const wordStorage = {
 
   update(id, patch) {
     const entries = loadRaw();
-    const index = entries.findIndex((item) => item.id === id);
+    const index = entries.findIndex((item) => item.id === id && !item.deletedAt);
     if (index === -1) return null;
 
     const current = entries[index];
@@ -79,17 +105,29 @@ export const wordStorage = {
       normalized: nextWord.toLowerCase(),
       createdAt: current.createdAt,
       updatedAt: new Date().toISOString(),
+      deletedAt: null,
     };
     entries[index] = updated;
     saveRaw(entries);
     return updated;
   },
 
+  /**
+   * Soft-deletes a word using a deletedAt tombstone so deletions sync across devices.
+   */
   remove(id) {
     const entries = loadRaw();
-    const filtered = entries.filter((item) => item.id !== id);
-    saveRaw(filtered);
-    return filtered.length !== entries.length;
+    const index = entries.findIndex((item) => item.id === id && !item.deletedAt);
+    if (index === -1) return false;
+
+    const now = new Date().toISOString();
+    entries[index] = {
+      ...entries[index],
+      deletedAt: now,
+      updatedAt: now,
+    };
+    saveRaw(entries);
+    return true;
   },
 
   exportJson() {
@@ -97,7 +135,7 @@ export const wordStorage = {
       {
         version: 1,
         exportedAt: new Date().toISOString(),
-        words: loadRaw(),
+        words: this.getAll(),
       },
       null,
       2
@@ -112,7 +150,9 @@ export const wordStorage = {
     }
 
     const existing = loadRaw();
-    const byNormalized = new Map(existing.map((e) => [e.normalized, e]));
+    const byNormalized = new Map(
+      existing.filter((e) => !e.deletedAt).map((e) => [e.normalized, e])
+    );
     let addedCount = 0;
 
     for (const item of incoming) {
@@ -134,14 +174,18 @@ export const wordStorage = {
         provider: String(item.provider || 'imported'),
         createdAt: item.createdAt || new Date().toISOString(),
         updatedAt: item.updatedAt || new Date().toISOString(),
+        deletedAt: null,
       };
+      // Remove any stale tombstone for this word
+      const staleIdx = existing.findIndex((e) => e.normalized === normalized && e.deletedAt);
+      if (staleIdx !== -1) existing.splice(staleIdx, 1);
       existing.push(entry);
       byNormalized.set(normalized, entry);
       addedCount += 1;
     }
 
     saveRaw(existing);
-    return { addedCount, totalCount: existing.length };
+    return { addedCount, totalCount: this.getAll().length };
   },
 };
 

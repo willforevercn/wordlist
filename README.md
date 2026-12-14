@@ -50,3 +50,24 @@ See `js/dictionary/README` comments in `js/dictionary/index.js`:
 1. Create a new class extending `DictionaryProvider` in `js/dictionary/providers/` that implements `lookup(word)` and returns a normalized `WordLookupResult`.
 2. Register it in `js/dictionary/index.js` via `dictionaryService.register(new MyProvider())`.
 3. Select it as the default (or switch at runtime in the app's **Settings** sheet).
+
+## Google Drive Cloud Sync Setup (One-Time, Free)
+
+Wordlist includes a pluggable sync layer (`js/sync/`) with **Google Drive (`appDataFolder`)** built in. Words are saved to a private, hidden app folder in each signed-in user's own Google Drive (`drive.appdata` scope—the app cannot access any other Drive files).
+
+Only the app owner needs to do this one-time setup (~3 minutes):
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a new project (e.g. `wordlist-app`).
+2. Go to **APIs & Services → Library**, search for **Google Drive API**, and click **Enable**.
+3. Go to **APIs & Services → OAuth consent screen**:
+   - Choose **External** and fill in App Name (`Wordlist`) and your email.
+   - Under **Scopes**, add `https://www.googleapis.com/auth/drive.appdata`.
+   - Under **Test users**, add your Gmail address (and any friends/family Gmail addresses you want to share the app with—up to 100 in Testing mode, no Google review needed).
+4. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
+   - Application type: **Web application**.
+   - **Authorized JavaScript origins**: add `https://willforevercn.github.io` (and `http://localhost:8080` if you want to test sync locally).
+   - Click **Create** and copy the **Client ID** (`...apps.googleusercontent.com`).
+5. Use the Client ID:
+   - **For yourself right away**: Open **Settings → Cloud Sync → Google OAuth Client ID Setup**, paste your Client ID, and click **Save Client ID**.
+   - **For friends & family (zero setup for them)**: Paste the public Client ID into `DEFAULT_GOOGLE_CLIENT_ID` in `js/sync/config.js` and push to `main`.
+

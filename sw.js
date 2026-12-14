@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordlist-shell-v3';
+const CACHE_NAME = 'wordlist-shell-v4';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,10 @@ const APP_SHELL_ASSETS = [
   './js/dictionary/types.js',
   './js/dictionary/providers/freeDictionaryMyMemory.js',
   './js/dictionary/providers/customEndpoint.js',
+  './js/sync/index.js',
+  './js/sync/types.js',
+  './js/sync/config.js',
+  './js/sync/providers/googleDrive.js',
   './icons/icon.svg',
   './icons/icon-180.png',
 ];
