@@ -1,6 +1,14 @@
-export const APP_VERSION = '1.5.2';
+export const APP_VERSION = '1.5.3';
 
 export const VERSION_LOG = [
+  {
+    version: '1.5.3',
+    date: '2026-12-14',
+    changes: [
+      'Displayed signed-in account (or "Local only · Sign in to sync" when signed out) directly in the main header.',
+      'Combined Settings Cloud Sync badge into a single "Connected to <email>" pill.',
+    ],
+  },
   {
     version: '1.5.2',
     date: '2026-12-14',

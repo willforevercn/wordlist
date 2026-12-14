@@ -15,16 +15,22 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="css/style.css?v=1.5.2" />
+  <link rel="stylesheet" href="css/style.css?v=1.5.3" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Navigation Bar -->
     <header class="top-bar">
       <div class="top-bar-row">
-        <div class="title-group">
-          <h1>WordLog</h1>
-          <span id="word-count-badge" class="count-badge" aria-label="Total words">0</span>
+        <div class="title-col">
+          <div class="title-group">
+            <h1>WordLog</h1>
+            <span id="word-count-badge" class="count-badge" aria-label="Total words">0</span>
+          </div>
+          <button id="header-account-btn" class="header-account-btn" type="button" title="Google Drive Sync">
+            <span id="header-account-dot" class="account-dot" aria-hidden="true"></span>
+            <span id="header-account-text" class="header-account-text">Local only · Sign in to sync</span>
+          </button>
         </div>
         <div class="top-bar-actions">
           <button id="sync-header-btn" class="icon-btn sync-icon-btn" type="button" aria-label="Cloud Sync" title="Google Drive Sync">
@@ -323,7 +329,6 @@
               <span id="sync-status-pill" class="sync-pill">Not configured</span>
               <span id="sync-last-time" class="sync-meta"></span>
             </div>
-            <div id="sync-account-text" class="sync-account hidden"></div>
             <div id="sync-error-text" class="sync-error hidden"></div>
           </div>
 
@@ -419,6 +424,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=1.5.2"></script>
+  <script type="module" src="js/app.js?v=1.5.3"></script>
 </body>
 </html>

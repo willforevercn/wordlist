@@ -2,6 +2,10 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.5.3 — 2026-12-14
+- Displayed the signed-in Google account directly under **WordLog** in the main header (showing `Local only · Sign in to sync` for signed-out users and `<email> · Tap to reconnect` when a token expires).
+- Combined the Settings Cloud Sync status badge into a single **`Connected to <email>`** pill.
+
 ## v1.5.2 — 2026-12-14
 - Balanced **Still Learning** and **✓ Mastered** flashcard buttons using matching soft-tinted amber and green styles so neither looks pre-selected.
 - Styled the **Privacy Policy ↗** link in Settings to match iOS accent colors in both light and dark modes.

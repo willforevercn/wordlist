@@ -159,12 +159,13 @@ const els = {
 
   // Settings Sheet
   syncHeaderBtn: document.getElementById('sync-header-btn'),
+  headerAccountBtn: document.getElementById('header-account-btn'),
+  headerAccountText: document.getElementById('header-account-text'),
   settingsBtn: document.getElementById('settings-btn'),
   settingsBackdrop: document.getElementById('settings-backdrop'),
   settingsCloseBtn: document.getElementById('settings-close-btn'),
   syncStatusPill: document.getElementById('sync-status-pill'),
   syncLastTime: document.getElementById('sync-last-time'),
-  syncAccountText: document.getElementById('sync-account-text'),
   syncErrorText: document.getElementById('sync-error-text'),
   googleSigninBtn: document.getElementById('google-signin-btn'),
   syncNowBtn: document.getElementById('sync-now-btn'),
@@ -935,37 +936,46 @@ function renderSyncStatus(status = syncService.getStatus()) {
   els.syncHeaderBtn.classList.toggle('syncing', status.syncing);
   els.syncHeaderBtn.classList.toggle('error', Boolean(status.lastError) && !status.syncing);
 
+  els.headerAccountBtn.classList.toggle('connected', status.signedIn);
+  els.headerAccountBtn.classList.toggle('syncing', status.syncing);
+
   if (status.syncing) {
-    els.syncStatusPill.textContent = 'Syncing…';
+    els.syncStatusPill.textContent = status.accountLabel
+      ? `Syncing ${status.accountLabel}…`
+      : 'Syncing…';
     els.syncStatusPill.classList.add('connected');
+    els.headerAccountText.textContent = status.accountLabel
+      ? `Syncing ${status.accountLabel}…`
+      : 'Syncing…';
   } else if (status.signedIn) {
-    els.syncStatusPill.textContent = 'Connected';
+    els.syncStatusPill.textContent = status.accountLabel
+      ? `Connected to ${status.accountLabel}`
+      : 'Connected';
     els.syncStatusPill.classList.add('connected');
+    els.headerAccountText.textContent = status.accountLabel || 'Connected to Google Drive';
   } else if (status.configured) {
-    els.syncStatusPill.textContent = 'Not signed in';
+    els.syncStatusPill.textContent = status.accountLabel
+      ? `Not signed in · ${status.accountLabel}`
+      : 'Not signed in';
     els.syncStatusPill.classList.remove('connected');
+    els.headerAccountText.textContent = status.accountLabel
+      ? `${status.accountLabel} · Tap to reconnect`
+      : 'Local only · Sign in to sync';
   } else {
     els.syncStatusPill.textContent = 'Not configured';
     els.syncStatusPill.classList.remove('connected');
+    els.headerAccountText.textContent = 'Local only · Configure sync';
   }
 
   els.syncLastTime.textContent = status.lastSyncedAt
     ? `Last synced ${formatFullDateTime(status.lastSyncedAt)}`
     : '';
 
-  if (status.accountLabel) {
-    els.syncAccountText.textContent = status.signedIn
-      ? `Signed in as ${status.accountLabel}`
-      : `Last account: ${status.accountLabel}`;
-    els.syncAccountText.classList.remove('hidden');
-    els.syncHeaderBtn.title = status.signedIn
-      ? `Google Drive Sync (${status.accountLabel})`
-      : `Google Drive Sync (last: ${status.accountLabel})`;
-  } else {
-    els.syncAccountText.textContent = '';
-    els.syncAccountText.classList.add('hidden');
-    els.syncHeaderBtn.title = 'Google Drive Sync';
-  }
+  els.syncHeaderBtn.title = status.accountLabel
+    ? status.signedIn
+      ? `Connected to ${status.accountLabel}`
+      : `Google Drive Sync (${status.accountLabel})`
+    : 'Google Drive Sync';
 
   if (status.lastError) {
     els.syncErrorText.textContent = status.lastError;
@@ -1286,7 +1296,7 @@ els.editCancelBtn.addEventListener('click', () => {
 els.detailEditForm.addEventListener('submit', handleSaveEdit);
 
 // Settings & Cloud Sync Sheet events
-els.syncHeaderBtn.addEventListener('click', () => {
+const handleQuickSyncTap = () => {
   const status = syncService.getStatus();
   if (!status.configured) {
     openSettingsSheet();
@@ -1299,7 +1309,9 @@ els.syncHeaderBtn.addEventListener('click', () => {
   } else {
     handleManualSync();
   }
-});
+};
+els.syncHeaderBtn.addEventListener('click', handleQuickSyncTap);
+els.headerAccountBtn.addEventListener('click', handleQuickSyncTap);
 els.googleSigninBtn.addEventListener('click', handleGoogleSignInAndSync);
 els.syncNowBtn.addEventListener('click', handleManualSync);
 els.googleSignoutBtn.addEventListener('click', handleGoogleSignOut);
