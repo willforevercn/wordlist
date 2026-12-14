@@ -46,9 +46,10 @@ const initialReviewPrefs = loadReviewPrefs();
 
 // App UI state
 const state = {
-  viewMode: 'date', // 'date' | 'alpha' | 'review'
-  dateDir: 'desc',  // 'desc' (newest) | 'asc' (oldest)
-  alphaDir: 'asc',  // 'asc' (A-Z) | 'desc' (Z-A)
+  activeTab: 'words', // 'words' | 'review'
+  wordsSort: 'date',  // 'date' | 'alpha'
+  dateDir: 'desc',    // 'desc' (newest) | 'asc' (oldest)
+  alphaDir: 'asc',    // 'asc' (A-Z) | 'desc' (Z-A)
   searchQuery: '',
   hideMastered: false,
   activeWordId: null,
@@ -73,9 +74,11 @@ const els = {
   addForm: document.getElementById('add-word-form'),
   newWordInput: document.getElementById('new-word-input'),
   addWordBtn: document.getElementById('add-word-btn'),
+  wordsControls: document.getElementById('words-controls'),
   tabDate: document.getElementById('tab-date'),
   tabAlpha: document.getElementById('tab-alpha'),
-  tabReview: document.getElementById('tab-review'),
+  navWords: document.getElementById('nav-words'),
+  navReview: document.getElementById('nav-review'),
   sortDirBtn: document.getElementById('sort-dir-btn'),
   listSearchRow: document.getElementById('list-search-row'),
   searchInput: document.getElementById('search-input'),
@@ -337,23 +340,25 @@ function escapeHtml(str) {
 }
 
 function updateSortControls() {
-  const isDate = state.viewMode === 'date';
-  const isAlpha = state.viewMode === 'alpha';
-  const isReview = state.viewMode === 'review';
+  const isReview = state.activeTab === 'review';
+  const isDate = state.wordsSort === 'date';
+  const isAlpha = state.wordsSort === 'alpha';
+
+  els.navWords.classList.toggle('active', !isReview);
+  els.navWords.setAttribute('aria-selected', String(!isReview));
+  els.navReview.classList.toggle('active', isReview);
+  els.navReview.setAttribute('aria-selected', String(isReview));
+
+  els.wordsControls.classList.toggle('hidden', isReview);
 
   els.tabDate.classList.toggle('active', isDate);
   els.tabDate.setAttribute('aria-selected', String(isDate));
   els.tabAlpha.classList.toggle('active', isAlpha);
   els.tabAlpha.setAttribute('aria-selected', String(isAlpha));
-  els.tabReview.classList.toggle('active', isReview);
-  els.tabReview.setAttribute('aria-selected', String(isReview));
-
-  els.sortDirBtn.classList.toggle('hidden', isReview);
-  els.listSearchRow.classList.toggle('hidden', isReview);
 
   if (isDate) {
     els.sortDirBtn.textContent = state.dateDir === 'desc' ? 'Newest' : 'Oldest';
-  } else if (isAlpha) {
+  } else {
     els.sortDirBtn.textContent = state.alphaDir === 'asc' ? 'A → Z' : 'Z → A';
   }
 }
@@ -382,7 +387,7 @@ function renderList() {
   els.wordCountBadge.textContent = String(allWords.length);
   updateSortControls();
 
-  if (state.viewMode === 'review') {
+  if (state.activeTab === 'review') {
     els.wordList.classList.add('hidden');
     els.emptyState.classList.add('hidden');
     els.alphaRail.classList.add('hidden');
@@ -424,7 +429,7 @@ function renderList() {
   els.emptyState.classList.add('hidden');
 
   const groups =
-    state.viewMode === 'date'
+    state.wordsSort === 'date'
       ? groupByDate(filtered, state.dateDir)
       : groupByAlphabet(filtered, state.alphaDir);
 
@@ -433,7 +438,7 @@ function renderList() {
       const itemsHtml = group.items
         .map((w) => {
           const timeText =
-            state.viewMode === 'date'
+            state.wordsSort === 'date'
               ? formatTimeOnly(w.createdAt)
               : formatFullDateTime(w.createdAt);
 
@@ -488,7 +493,7 @@ function renderList() {
   els.wordList.innerHTML = html;
 
   // Render A-Z quick jump rail in Alphabetical mode
-  if (state.viewMode === 'alpha' && groups.length > 1) {
+  if (state.wordsSort === 'alpha' && groups.length > 1) {
     els.alphaRail.innerHTML = groups
       .map(
         (g) =>
@@ -1132,18 +1137,23 @@ async function handleImportJson(event) {
 els.addForm.addEventListener('submit', handleAddWord);
 
 els.tabDate.addEventListener('click', () => {
-  state.viewMode = 'date';
+  state.wordsSort = 'date';
   renderList();
 });
 
 els.tabAlpha.addEventListener('click', () => {
-  state.viewMode = 'alpha';
+  state.wordsSort = 'alpha';
   renderList();
 });
 
-els.tabReview.addEventListener('click', () => {
-  const wasReview = state.viewMode === 'review';
-  state.viewMode = 'review';
+els.navWords.addEventListener('click', () => {
+  state.activeTab = 'words';
+  renderList();
+});
+
+els.navReview.addEventListener('click', () => {
+  const wasReview = state.activeTab === 'review';
+  state.activeTab = 'review';
   if (!wasReview) {
     startReviewRound();
   }
@@ -1213,7 +1223,7 @@ els.reviewNextRoundBtn.addEventListener('click', () => {
 });
 
 els.sortDirBtn.addEventListener('click', () => {
-  if (state.viewMode === 'date') {
+  if (state.wordsSort === 'date') {
     state.dateDir = state.dateDir === 'desc' ? 'asc' : 'desc';
   } else {
     state.alphaDir = state.alphaDir === 'asc' ? 'desc' : 'asc';
@@ -1367,7 +1377,7 @@ const handleReviewOptChange = () => {
     opt2: state.reviewOpt2,
     activeSize: state.reviewSize,
   });
-  if (state.viewMode === 'review') {
+  if (state.activeTab === 'review') {
     startReviewRound();
     renderReviewView();
   }

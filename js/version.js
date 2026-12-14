@@ -1,6 +1,14 @@
-export const APP_VERSION = '1.5.4';
+export const APP_VERSION = '1.6.0';
 
 export const VERSION_LOG = [
+  {
+    version: '1.6.0',
+    date: '2026-12-14',
+    changes: [
+      'Added native iOS-style Bottom Tab Bar separating Words and Review modes with zero top-bar layout shift.',
+      'Focused Review mode hides the add-word form, sort toggle, and search bar while remembering your By Date / By A–Z sort on the Words tab.',
+    ],
+  },
   {
     version: '1.5.4',
     date: '2026-12-14',
