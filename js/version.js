@@ -1,6 +1,15 @@
-export const APP_VERSION = '1.4.4';
+export const APP_VERSION = '1.5.0';
 
 export const VERSION_LOG = [
+  {
+    version: '1.5.0',
+    date: '2026-12-14',
+    changes: [
+      'Added Flashcard Review mode (By Date | By A–Z | Review) drawing randomly from unmastered (New & Learning) words.',
+      'Added time-range filters (All / Today / 7 Days) and configurable 2-slot round size options in Settings (default 10 / 20, supports All).',
+      'Added New / Learning / Mastered word statuses, Mastered badge & Hide Mastered filter on the main list, and one-tap Mastered toggle in Word Detail.',
+    ],
+  },
   {
     version: '1.4.4',
     date: '2026-12-14',

@@ -2,6 +2,11 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.5.0 — 2026-12-14
+- Added **Flashcard Review Mode** (`By Date | By A–Z | Review`) that randomly samples unmastered (`New` + `Learning`) words within the chosen time range (**All / Today / 7 Days**).
+- Added **Review Round Size** configuration in **Settings** (choose up to 2 quick-select options shown on the Review screen; default **10 / 20**, including **All**).
+- Added word learning states (`New`, `Learning`, `Mastered`), `Still Learning` / `✓ Mastered` flashcard actions (no in-round repeats), Mastered `✓` badge + **Hide ✓** filter on the main list, and a Mastered toggle in the Word Detail sheet.
+
 ## v1.4.4 — 2026-12-14
 - Persisted the Google OAuth access token in `localStorage` until it expires so refreshing or reopening WordLog restores your session automatically without tapping Sync.
 - Added automatic background sync on startup, app resume (`visibilitychange`), and network reconnect (`online`), plus a silent token refresh attempt (`prompt: 'none'`) when previously signed in.

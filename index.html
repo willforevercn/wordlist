@@ -63,12 +63,15 @@
 
       <!-- Controls: View Mode + Sort Direction + Search -->
       <div class="controls-bar">
-        <div class="segmented-control" role="tablist" aria-label="Sort view">
+        <div class="segmented-control three-tabs" role="tablist" aria-label="View mode">
           <button id="tab-date" class="segment active" type="button" role="tab" aria-selected="true" data-mode="date">
             By Date
           </button>
           <button id="tab-alpha" class="segment" type="button" role="tab" aria-selected="false" data-mode="alpha">
             By A–Z
+          </button>
+          <button id="tab-review" class="segment" type="button" role="tab" aria-selected="false" data-mode="review">
+            Review
           </button>
         </div>
 
@@ -77,21 +80,26 @@
         </button>
       </div>
 
-      <div class="search-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input
-          id="search-input"
-          type="search"
-          placeholder="Search words or meanings…"
-          aria-label="Search saved words"
-        />
+      <div id="list-search-row" class="search-row">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search words or meanings…"
+            aria-label="Search saved words"
+          />
+        </div>
+        <button id="hide-mastered-btn" class="filter-chip hidden" type="button" aria-pressed="false" title="Hide mastered words">
+          Hide ✓
+        </button>
       </div>
     </header>
 
-    <!-- Main Word List -->
+    <!-- Main Content -->
     <main class="content-area">
       <div id="word-list" class="word-list" aria-live="polite"></div>
 
@@ -100,6 +108,102 @@
         <h2 id="empty-title">No words yet</h2>
         <p id="empty-desc">Add an English word above to look up its English and Chinese explanations and save it with a timestamp.</p>
       </div>
+
+      <!-- Flashcard Review View -->
+      <section id="review-view" class="review-view hidden" aria-label="Flashcard Review">
+        <div class="review-toolbar">
+          <div class="review-scope-pills" role="tablist" aria-label="Review time range">
+            <button id="review-scope-all" class="scope-pill active" type="button" data-scope="all">
+              All <span id="scope-count-all" class="scope-count">0</span>
+            </button>
+            <button id="review-scope-today" class="scope-pill" type="button" data-scope="today">
+              Today <span id="scope-count-today" class="scope-count">0</span>
+            </button>
+            <button id="review-scope-7d" class="scope-pill" type="button" data-scope="7d">
+              7 Days <span id="scope-count-7d" class="scope-count">0</span>
+            </button>
+          </div>
+          <div id="review-size-pills" class="review-size-pills" aria-label="Cards per round"></div>
+        </div>
+
+        <div id="review-progress-wrap" class="review-progress-wrap hidden">
+          <div class="review-progress-meta">
+            <span id="review-progress-text">1 / 10</span>
+            <span id="review-pool-hint" class="review-pool-hint"></span>
+          </div>
+          <div class="review-progress-track">
+            <div id="review-progress-bar" class="review-progress-bar"></div>
+          </div>
+        </div>
+
+        <div id="review-card-stage" class="review-card-stage hidden">
+          <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flashcard. Tap to flip.">
+            <!-- Front -->
+            <div id="flashcard-front" class="flashcard-face">
+              <div id="flashcard-status-tag" class="status-pill"></div>
+              <div id="flashcard-word" class="flashcard-word"></div>
+              <div id="flashcard-phonetic" class="phonetic"></div>
+              <button id="flashcard-speak-btn" class="audio-btn flashcard-speak-btn" type="button" aria-label="Pronounce word">
+                🔊 Pronounce
+              </button>
+              <div class="flashcard-hint">Tap card to reveal</div>
+            </div>
+
+            <!-- Back -->
+            <div id="flashcard-back" class="flashcard-face flashcard-back hidden">
+              <div class="flashcard-back-header">
+                <div>
+                  <div id="flashcard-back-word" class="flashcard-back-word"></div>
+                  <div id="flashcard-back-phonetic" class="phonetic"></div>
+                </div>
+                <button id="flashcard-back-speak-btn" class="audio-btn" type="button" aria-label="Pronounce word">
+                  🔊
+                </button>
+              </div>
+
+              <div id="flashcard-back-comment-wrap" class="flashcard-section hidden">
+                <h4>Comment · 备注</h4>
+                <p id="flashcard-back-comment" class="comment-text"></p>
+              </div>
+
+              <div class="flashcard-section">
+                <h4>中文释义</h4>
+                <p id="flashcard-back-zh" class="zh-main"></p>
+                <ul id="flashcard-back-zh-defs" class="zh-def-list"></ul>
+              </div>
+
+              <div class="flashcard-section">
+                <h4>English</h4>
+                <ul id="flashcard-back-en-defs" class="en-def-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="review-actions">
+            <button id="review-learning-btn" class="secondary-btn review-btn" type="button">
+              Still Learning
+            </button>
+            <button id="review-mastered-btn" class="mastered-btn review-btn" type="button">
+              ✓ Mastered
+            </button>
+          </div>
+        </div>
+
+        <div id="review-complete" class="review-complete hidden">
+          <div class="empty-icon" aria-hidden="true">✓</div>
+          <h2>Round Complete!</h2>
+          <p id="review-summary-text"></p>
+          <div class="review-complete-actions">
+            <button id="review-next-round-btn" class="primary-btn" type="button">Next Round</button>
+          </div>
+        </div>
+
+        <div id="review-empty" class="empty-state hidden">
+          <div class="empty-icon" aria-hidden="true">🎉</div>
+          <h2 id="review-empty-title">All caught up!</h2>
+          <p id="review-empty-desc">No unmastered words in this time range.</p>
+        </div>
+      </section>
     </main>
 
     <!-- Quick A-Z Jump Rail (visible in Alphabetical view) -->
@@ -127,7 +231,10 @@
       </div>
 
       <div id="detail-body" class="sheet-body">
-        <div id="detail-timestamp" class="timestamp-pill"></div>
+        <div class="detail-pill-row">
+          <div id="detail-timestamp" class="timestamp-pill"></div>
+          <button id="detail-mastered-btn" class="status-toggle-btn" type="button"></button>
+        </div>
 
         <!-- Read View -->
         <div id="detail-read-view">
@@ -237,6 +344,35 @@
               <p class="help-text">One-time owner setup: create a Web OAuth Client ID in Google Cloud Console with origin <code>https://willforevercn.github.io</code> and Drive API enabled (see README).</p>
             </div>
           </details>
+        </section>
+
+        <section class="detail-section">
+          <h3>Review Round Size</h3>
+          <p class="help-text">Choose up to 2 quick-select round sizes shown on the Review screen (default: 10 / 20).</p>
+          <div class="round-size-grid">
+            <label>
+              <span>Option 1</span>
+              <select id="review-opt-1" class="select-input" aria-label="Review round size option 1">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="15">15</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="all">All</option>
+              </select>
+            </label>
+            <label>
+              <span>Option 2</span>
+              <select id="review-opt-2" class="select-input" aria-label="Review round size option 2">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="15">15</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="all">All</option>
+              </select>
+            </label>
+          </div>
         </section>
 
         <section class="detail-section">
