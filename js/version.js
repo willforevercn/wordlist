@@ -1,6 +1,13 @@
-export const APP_VERSION = '1.5.3';
+export const APP_VERSION = '1.5.4';
 
 export const VERSION_LOG = [
+  {
+    version: '1.5.4',
+    date: '2026-12-14',
+    changes: [
+      'Unified header account & sync status into a single sleek pill with a 6-state filled cloud icon (Connected, Syncing, Reconnect, Sign in to sync, Offline, Sync failed).',
+    ],
+  },
   {
     version: '1.5.3',
     date: '2026-12-14',

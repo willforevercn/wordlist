@@ -94,69 +94,17 @@ a:hover {
 
 .top-bar-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
-}
-
-.title-col {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  margin-bottom: 12px;
 }
 
 .title-group {
   display: flex;
   align-items: baseline;
   gap: 8px;
-}
-
-.header-account-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 0;
-  border: none;
-  background: transparent;
-  color: var(--text-tertiary);
-  font-size: 12px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  max-width: 100%;
-}
-
-.header-account-btn:hover {
-  color: var(--text-secondary);
-}
-
-.header-account-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.account-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--text-tertiary);
   flex-shrink: 0;
-}
-
-.header-account-btn.connected {
-  color: var(--text-secondary);
-}
-
-.header-account-btn.connected .account-dot {
-  background: #34c759;
-}
-
-.header-account-btn.syncing .account-dot {
-  background: var(--accent);
-  animation: pulse 1s ease-in-out infinite;
 }
 
 .title-group h1 {
@@ -184,44 +132,107 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.sync-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  max-width: 210px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  min-width: 0;
+  transition: opacity 0.12s ease;
+}
+
+@media (max-width: 420px) {
+  .sync-pill-btn {
+    max-width: 165px;
+    font-size: 12px;
+    padding: 0 9px;
+  }
+}
+
+.sync-pill-btn:active {
+  opacity: 0.72;
+}
+
+.sync-cloud-icon {
+  flex-shrink: 0;
+}
+
+.sync-header-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sync-pill-btn.state-connected .sync-cloud-icon {
+  color: #34c759;
+}
+
+.sync-pill-btn.state-syncing .sync-cloud-icon {
+  color: var(--accent);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.sync-pill-btn.state-reconnect .sync-cloud-icon {
+  color: #ff9f0a;
+}
+
+.sync-pill-btn.state-signed-out {
+  color: var(--text-secondary);
+}
+
+.sync-pill-btn.state-signed-out .sync-cloud-icon {
+  color: var(--text-tertiary);
+  opacity: 0.55;
+}
+
+.sync-pill-btn.state-offline {
+  color: var(--text-tertiary);
+}
+
+.sync-pill-btn.state-offline .sync-cloud-icon {
+  color: var(--text-tertiary);
+  opacity: 0.65;
+}
+
+.sync-pill-btn.state-error .sync-cloud-icon {
+  color: var(--danger);
+}
+
+.sync-pill-btn.state-error {
+  color: var(--danger);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sync-pill-btn.state-connected .sync-cloud-icon {
+    color: #30d158;
+  }
 }
 
 .icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: none;
   border-radius: 999px;
   background: var(--surface-subtle);
   color: var(--text);
   font-size: 16px;
   cursor: pointer;
-  position: relative;
-}
-
-.sync-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-tertiary);
-  border: 1.5px solid var(--surface-subtle);
-}
-
-.sync-icon-btn.connected .sync-dot {
-  background: #34c759;
-}
-
-.sync-icon-btn.error .sync-dot {
-  background: var(--danger);
-}
-
-.sync-icon-btn.syncing svg {
-  animation: pulse 1s ease-in-out infinite;
+  flex-shrink: 0;
 }
 
 @keyframes pulse {
@@ -229,7 +240,7 @@ a:hover {
     opacity: 1;
   }
   50% {
-    opacity: 0.4;
+    opacity: 0.35;
   }
 }
 
