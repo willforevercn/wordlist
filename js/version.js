@@ -1,6 +1,14 @@
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.5.2';
 
 export const VERSION_LOG = [
+  {
+    version: '1.5.2',
+    date: '2026-12-14',
+    changes: [
+      'Balanced Flashcard Review buttons with matching soft-tinted styles (amber Still Learning + green Mastered).',
+      'Styled the Privacy Policy link in Settings to match iOS dark/light mode accent colors.',
+    ],
+  },
   {
     version: '1.5.1',
     date: '2026-12-14',
