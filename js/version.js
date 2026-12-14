@@ -1,6 +1,13 @@
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.5.1';
 
 export const VERSION_LOG = [
+  {
+    version: '1.5.1',
+    date: '2026-12-14',
+    changes: [
+      'Added versioned cache-busting query strings to CSS/JS and HTTP revalidation (`cache: no-cache`) in Service Worker so Chrome and Safari never serve stale CSS/JS alongside updated HTML.',
+    ],
+  },
   {
     version: '1.5.0',
     date: '2026-12-14',
