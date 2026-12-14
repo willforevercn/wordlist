@@ -2,6 +2,10 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.4.4 — 2026-12-14
+- Persisted the Google OAuth access token in `localStorage` until it expires so refreshing or reopening WordLog restores your session automatically without tapping Sync.
+- Added automatic background sync on startup, app resume (`visibilitychange`), and network reconnect (`online`), plus a silent token refresh attempt (`prompt: 'none'`) when previously signed in.
+
 ## v1.4.3 — 2026-12-14
 - Displayed the signed-in Google account email (`Signed in as ...`) in **Settings → Cloud Sync · Google Drive** and in the top-bar Cloud Sync tooltip.
 - Fixed intermittent unresponsive **Sign in with Google** button on Safari by preloading Google Identity Services, invoking `requestAccessToken()` synchronously inside the tap gesture, and wiring `error_callback` directly into `initTokenClient()`.

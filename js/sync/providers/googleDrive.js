@@ -12,6 +12,7 @@ const REMOTE_FILENAME = 'wordlist-data.json';
 
 const CLIENT_ID_STORAGE_KEY = 'wordlist_google_client_id_v1';
 const ACCOUNT_STORAGE_KEY = 'wordlist_google_account_v1';
+const SESSION_STORAGE_KEY = 'wordlist_google_session_v1';
 
 let gisLoadPromise = null;
 
@@ -61,12 +62,48 @@ export class GoogleDriveSyncProvider extends SyncProvider {
 
     this.clientId = this.#loadClientId();
     this.accountEmail = this.#loadAccountEmail();
-    this.accessToken = null;
-    this.tokenExpiresAt = 0;
+    const savedSession = this.#loadSession();
+    this.accessToken = savedSession.accessToken;
+    this.tokenExpiresAt = savedSession.tokenExpiresAt;
     this.remoteFileId = null;
     this.tokenClient = null;
     this.tokenClientForId = null;
     this.pendingAuth = null;
+  }
+
+  #loadSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+      if (!raw) return { accessToken: null, tokenExpiresAt: 0 };
+      const parsed = JSON.parse(raw);
+      if (parsed?.accessToken && Number(parsed.tokenExpiresAt) > Date.now() + 60_000) {
+        return {
+          accessToken: String(parsed.accessToken),
+          tokenExpiresAt: Number(parsed.tokenExpiresAt),
+        };
+      }
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    return { accessToken: null, tokenExpiresAt: 0 };
+  }
+
+  #saveSession(accessToken, tokenExpiresAt) {
+    this.accessToken = accessToken || null;
+    this.tokenExpiresAt = Number(tokenExpiresAt) || 0;
+    try {
+      if (this.accessToken && this.tokenExpiresAt) {
+        localStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify({ accessToken: this.accessToken, tokenExpiresAt: this.tokenExpiresAt })
+        );
+      } else {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   /**
@@ -115,9 +152,8 @@ export class GoogleDriveSyncProvider extends SyncProvider {
       return;
     }
 
-    this.accessToken = response.access_token;
     const expiresInSec = Number(response.expires_in) || 3600;
-    this.tokenExpiresAt = Date.now() + expiresInSec * 1000;
+    this.#saveSession(response.access_token, Date.now() + expiresInSec * 1000);
     this.#fetchAccountEmail().finally(() => pending.resolve(true));
   }
 
@@ -179,8 +215,7 @@ export class GoogleDriveSyncProvider extends SyncProvider {
     this.clientId = cleaned || DEFAULT_GOOGLE_CLIENT_ID.trim();
     this.tokenClient = null;
     this.tokenClientForId = null;
-    this.accessToken = null;
-    this.tokenExpiresAt = 0;
+    this.#saveSession(null, 0);
     this.remoteFileId = null;
     try {
       if (cleaned) {
@@ -200,6 +235,58 @@ export class GoogleDriveSyncProvider extends SyncProvider {
   isSignedIn() {
     // Consider token valid with a 60s safety margin
     return Boolean(this.accessToken && Date.now() < this.tokenExpiresAt - 60_000);
+  }
+
+  hasSignedInBefore() {
+    return Boolean(this.accountEmail);
+  }
+
+  /**
+   * Attempts to silently refresh an expired token without showing a popup.
+   * Returns true if a valid token is available, false if user interaction is needed.
+   */
+  async trySilentSignIn() {
+    if (this.isSignedIn()) return true;
+    if (!this.isConfigured() || !this.hasSignedInBefore()) return false;
+
+    try {
+      await loadGoogleIdentityScript();
+      const tokenClient = this.#ensureTokenClient();
+      if (!tokenClient) return false;
+
+      return await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          if (this.pendingAuth) {
+            this.pendingAuth = null;
+            resolve(false);
+          }
+        }, 5000);
+
+        this.pendingAuth = {
+          resolve: () => {
+            clearTimeout(timer);
+            resolve(true);
+          },
+          reject: () => {
+            clearTimeout(timer);
+            resolve(false);
+          },
+        };
+
+        try {
+          tokenClient.requestAccessToken({
+            prompt: 'none',
+            login_hint: this.accountEmail,
+          });
+        } catch {
+          clearTimeout(timer);
+          this.pendingAuth = null;
+          resolve(false);
+        }
+      });
+    } catch {
+      return false;
+    }
   }
 
   getAccountLabel() {
@@ -246,7 +333,9 @@ export class GoogleDriveSyncProvider extends SyncProvider {
         }
         this.pendingAuth = { resolve, reject };
         try {
-          tokenClient.requestAccessToken({ prompt });
+          const req = { prompt };
+          if (this.accountEmail) req.login_hint = this.accountEmail;
+          tokenClient.requestAccessToken(req);
         } catch (err) {
           this.pendingAuth = null;
           reject(err);
@@ -264,8 +353,7 @@ export class GoogleDriveSyncProvider extends SyncProvider {
 
   async signOut() {
     const token = this.accessToken;
-    this.accessToken = null;
-    this.tokenExpiresAt = 0;
+    this.#saveSession(null, 0);
     this.remoteFileId = null;
     this.#saveAccountEmail('');
 
@@ -288,8 +376,7 @@ export class GoogleDriveSyncProvider extends SyncProvider {
 
     const response = await fetch(url, { ...options, headers });
     if (response.status === 401) {
-      this.accessToken = null;
-      this.tokenExpiresAt = 0;
+      this.#saveSession(null, 0);
       const err = new Error('Google Drive session expired. Tap Sign in to reconnect.');
       err.code = 'AUTH_EXPIRED';
       throw err;

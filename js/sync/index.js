@@ -195,6 +195,32 @@ export class SyncService {
   }
 
   /**
+   * Automatically restores session and syncs in the background if the user has
+   * a valid saved token, or attempts a silent refresh if previously signed in.
+   * Never pops up a login prompt or surfaces noisy errors when expired.
+   */
+  async autoSyncIfPossible() {
+    const provider = this.getActiveProvider();
+    if (!provider || !provider.isConfigured() || this.isSyncing) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+
+    if (!provider.isSignedIn()) {
+      if (typeof provider.trySilentSignIn !== 'function') return false;
+      const ok = await provider.trySilentSignIn();
+      this.#notify();
+      if (!ok) return false;
+    }
+
+    try {
+      await this.syncNow();
+      return true;
+    } catch (err) {
+      console.warn('Auto-sync skipped:', err);
+      return false;
+    }
+  }
+
+  /**
    * Debounced background sync after local mutations (only when already signed in).
    */
   schedulePush() {
