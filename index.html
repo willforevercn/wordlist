@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="css/style.css?v=1.5.1" />
+  <link rel="stylesheet" href="css/style.css?v=1.5.2" />
 </head>
 <body>
   <div class="app-shell">
@@ -180,7 +180,7 @@
           </div>
 
           <div class="review-actions">
-            <button id="review-learning-btn" class="secondary-btn review-btn" type="button">
+            <button id="review-learning-btn" class="learning-btn review-btn" type="button">
               Still Learning
             </button>
             <button id="review-mastered-btn" class="mastered-btn review-btn" type="button">
@@ -407,9 +407,9 @@
             <h3>About · Version Log</h3>
             <span id="app-version-badge" class="count-badge"></span>
           </div>
-          <p class="help-text">
-            <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
-          </p>
+          <div class="about-links-row">
+            <a class="about-link" href="privacy.html" target="_blank" rel="noopener">Privacy Policy ↗</a>
+          </div>
           <details class="setup-details">
             <summary>View Version History</summary>
             <div id="version-log-list" class="version-log-list"></div>
@@ -419,6 +419,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=1.5.1"></script>
+  <script type="module" src="js/app.js?v=1.5.2"></script>
 </body>
 </html>

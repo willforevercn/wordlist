@@ -63,6 +63,15 @@ body {
   display: none !important;
 }
 
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
 .app-shell {
   max-width: 680px;
   margin: 0 auto;
@@ -1254,23 +1263,63 @@ body {
   gap: 10px;
 }
 
+.about-links-row {
+  margin: 4px 0 8px;
+}
+
+.about-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.about-link:hover {
+  text-decoration: underline;
+}
+
 .review-btn {
   width: 100%;
   height: 46px;
   font-size: 15px;
   font-weight: 600;
-  border: none;
   border-radius: var(--radius-control);
   cursor: pointer;
+  transition: opacity 0.12s ease, transform 0.1s ease;
+}
+
+.review-btn:active {
+  opacity: 0.8;
+  transform: scale(0.99);
+}
+
+.learning-btn {
+  background: rgba(255, 159, 10, 0.14);
+  border: 1px solid rgba(255, 159, 10, 0.38);
+  color: #b25000;
 }
 
 .mastered-btn {
-  background: #34c759;
-  color: #ffffff;
+  background: rgba(52, 199, 89, 0.14);
+  border: 1px solid rgba(52, 199, 89, 0.38);
+  color: #248a3d;
 }
 
-.mastered-btn:active {
-  opacity: 0.85;
+@media (prefers-color-scheme: dark) {
+  .learning-btn {
+    background: rgba(255, 159, 10, 0.18);
+    border-color: rgba(255, 159, 10, 0.42);
+    color: #ff9f0a;
+  }
+
+  .mastered-btn {
+    background: rgba(48, 209, 88, 0.18);
+    border-color: rgba(48, 209, 88, 0.42);
+    color: #30d158;
+  }
 }
 
 .review-complete {

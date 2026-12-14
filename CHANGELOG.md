@@ -2,6 +2,10 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.5.2 — 2026-12-14
+- Balanced **Still Learning** and **✓ Mastered** flashcard buttons using matching soft-tinted amber and green styles so neither looks pre-selected.
+- Styled the **Privacy Policy ↗** link in Settings to match iOS accent colors in both light and dark modes.
+
 ## v1.5.1 — 2026-12-14
 - Added versioned cache-busting query strings (`?v=1.5.1`) to `style.css` and `app.js` and enabled HTTP revalidation (`cache: 'no-cache'`) in `sw.js` so GitHub Pages' 10-minute HTTP cache never serves mismatched old CSS/JS after a deploy.
 
