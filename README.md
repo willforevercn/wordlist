@@ -1,6 +1,6 @@
-# Wordlist — Bilingual iOS Web App (PWA)
+# WordLog — Bilingual iOS Vocabulary Notebook (生词本 PWA)
 
-A lightweight, iOS-friendly Progressive Web App for building your personal English–Chinese vocabulary list.
+A lightweight, iOS-friendly Progressive Web App for building your personal English–Chinese vocabulary notebook.
 
 ## Features
 
@@ -41,7 +41,7 @@ GitHub Pages provides free HTTPS hosting, which is required for iOS PWA installa
 1. Open your published GitHub Pages URL in **Safari** on iOS.
 2. Tap the **Share** button (square with upward arrow).
 3. Scroll down and tap **Add to Home Screen**.
-4. Launch **Wordlist** from your Home Screen like a native app.
+4. Launch **WordLog** from your Home Screen like a native app.
 
 ## Switching Dictionary Providers
 
@@ -53,14 +53,14 @@ See `js/dictionary/README` comments in `js/dictionary/index.js`:
 
 ## Google Drive Cloud Sync Setup (One-Time, Free)
 
-Wordlist includes a pluggable sync layer (`js/sync/`) with **Google Drive (`appDataFolder`)** built in. Words are saved to a private, hidden app folder in each signed-in user's own Google Drive (`drive.appdata` scope—the app cannot access any other Drive files).
+WordLog includes a pluggable sync layer (`js/sync/`) with **Google Drive (`appDataFolder`)** built in. Words are saved to a private, hidden app folder in each signed-in user's own Google Drive (`drive.appdata` scope—the app cannot access any other Drive files).
 
 Only the app owner needs to do this one-time setup (~3 minutes):
 
-1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a new project (e.g. `wordlist-app`).
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a new project (e.g. `wordlog-app`).
 2. Go to **APIs & Services → Library**, search for **Google Drive API**, and click **Enable**.
 3. Go to **APIs & Services → OAuth consent screen**:
-   - Choose **External** and fill in App Name (`Wordlist`) and your email.
+   - Choose **External** and fill in App Name (`WordLog`) and your email.
    - Under **Scopes**, add `https://www.googleapis.com/auth/drive.appdata`.
    - Under **Test users**, add your Gmail address (and any friends/family Gmail addresses you want to share the app with—up to 100 in Testing mode, no Google review needed).
 4. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**:

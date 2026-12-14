@@ -7,5 +7,5 @@
   </defs>
   <rect width="180" height="180" rx="40" fill="url(#bg)" />
   <text x="90" y="106" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="74" font-weight="700">Aa</text>
-  <text x="90" y="144" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="-apple-system, PingFang SC, sans-serif" font-size="24" font-weight="600">词表</text>
+  <text x="90" y="144" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="-apple-system, PingFang SC, sans-serif" font-size="22" font-weight="600">WordLog</text>
 </svg>

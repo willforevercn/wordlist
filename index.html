@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Wordlist</title>
+  <title>WordLog</title>
 
   <!-- iOS PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Wordlist" />
+  <meta name="apple-mobile-web-app-title" content="WordLog" />
   <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
 
@@ -23,7 +23,7 @@
     <header class="top-bar">
       <div class="top-bar-row">
         <div class="title-group">
-          <h1>Wordlist</h1>
+          <h1>WordLog</h1>
           <span id="word-count-badge" class="count-badge" aria-label="Total words">0</span>
         </div>
         <div class="top-bar-actions">
@@ -263,6 +263,17 @@
               <input id="import-file-input" type="file" accept="application/json,.json" hidden />
             </label>
           </div>
+        </section>
+
+        <section class="detail-section">
+          <div class="section-header-row">
+            <h3>About · Version Log</h3>
+            <span id="app-version-badge" class="count-badge"></span>
+          </div>
+          <details class="setup-details">
+            <summary>View Version History</summary>
+            <div id="version-log-list" class="version-log-list"></div>
+          </details>
         </section>
       </div>
     </div>
