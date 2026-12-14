@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="css/style.css?v=1.5.4" />
+  <link rel="stylesheet" href="css/style.css?v=1.6.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -45,60 +45,60 @@
         </div>
       </div>
 
-      <!-- Add New Word Form -->
-      <form id="add-word-form" class="add-form" autocomplete="off">
-        <input
-          id="new-word-input"
-          type="text"
-          inputmode="text"
-          autocapitalize="none"
-          autocorrect="off"
-          spellcheck="true"
-          placeholder="Add a new English word…"
-          aria-label="New English word"
-          required
-        />
-        <button id="add-word-btn" type="submit" class="primary-btn">
-          <span class="btn-label">Add</span>
-          <span class="spinner" aria-hidden="true"></span>
-        </button>
-      </form>
-
-      <!-- Controls: View Mode + Sort Direction + Search -->
-      <div class="controls-bar">
-        <div class="segmented-control three-tabs" role="tablist" aria-label="View mode">
-          <button id="tab-date" class="segment active" type="button" role="tab" aria-selected="true" data-mode="date">
-            By Date
-          </button>
-          <button id="tab-alpha" class="segment" type="button" role="tab" aria-selected="false" data-mode="alpha">
-            By A–Z
-          </button>
-          <button id="tab-review" class="segment" type="button" role="tab" aria-selected="false" data-mode="review">
-            Review
-          </button>
-        </div>
-
-        <button id="sort-dir-btn" class="pill-btn" type="button" title="Toggle sort direction">
-          Newest
-        </button>
-      </div>
-
-      <div id="list-search-row" class="search-row">
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
+      <!-- Words-only Header Controls -->
+      <div id="words-controls">
+        <!-- Add New Word Form -->
+        <form id="add-word-form" class="add-form" autocomplete="off">
           <input
-            id="search-input"
-            type="search"
-            placeholder="Search words or meanings…"
-            aria-label="Search saved words"
+            id="new-word-input"
+            type="text"
+            inputmode="text"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="true"
+            placeholder="Add a new English word…"
+            aria-label="New English word"
+            required
           />
+          <button id="add-word-btn" type="submit" class="primary-btn">
+            <span class="btn-label">Add</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <!-- Controls: Sort Mode + Sort Direction -->
+        <div class="controls-bar">
+          <div class="segmented-control" role="tablist" aria-label="Sort words">
+            <button id="tab-date" class="segment active" type="button" role="tab" aria-selected="true" data-mode="date">
+              By Date
+            </button>
+            <button id="tab-alpha" class="segment" type="button" role="tab" aria-selected="false" data-mode="alpha">
+              By A–Z
+            </button>
+          </div>
+
+          <button id="sort-dir-btn" class="pill-btn" type="button" title="Toggle sort direction">
+            Newest
+          </button>
         </div>
-        <button id="hide-mastered-btn" class="filter-chip hidden" type="button" aria-pressed="false" title="Hide mastered words">
-          Hide ✓
-        </button>
+
+        <div id="list-search-row" class="search-row">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Search words or meanings…"
+              aria-label="Search saved words"
+            />
+          </div>
+          <button id="hide-mastered-btn" class="filter-chip hidden" type="button" aria-pressed="false" title="Hide mastered words">
+            Hide ✓
+          </button>
+        </div>
       </div>
     </header>
 
@@ -211,6 +211,30 @@
 
     <!-- Quick A-Z Jump Rail (visible in Alphabetical view) -->
     <nav id="alpha-rail" class="alpha-rail hidden" aria-label="Alphabet quick jump"></nav>
+
+    <!-- Native iOS Bottom Tab Bar -->
+    <nav class="bottom-tab-bar" role="tablist" aria-label="Primary navigation">
+      <div class="bottom-tab-inner">
+        <button id="nav-words" class="bottom-tab active" type="button" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>Words</span>
+        </button>
+        <button id="nav-review" class="bottom-tab" type="button" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="6" width="14" height="14" rx="2"></rect>
+            <path d="M7 6V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"></path>
+          </svg>
+          <span>Review</span>
+        </button>
+      </div>
+    </nav>
   </div>
 
   <!-- Toast Notification -->
@@ -421,6 +445,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=1.5.4"></script>
+  <script type="module" src="js/app.js?v=1.6.0"></script>
 </body>
 </html>

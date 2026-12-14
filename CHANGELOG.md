@@ -2,6 +2,9 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.6.0 — 2026-12-14
+- Added a native iOS-style **Bottom Tab Bar** (`Words` | `Review`), separating vocabulary browsing (`By Date` / `By A–Z` + sort + search) from focused Flashcard Review with zero header layout jump.
+
 ## v1.5.4 — 2026-12-14
 - Unified the header sync button and account display into a single sleek pill with a 6-state filled cloud icon (`Connected`, `Syncing`, `Reconnect`, `Sign in to sync`, `Offline`, and `Sync failed`), removing duplicate status dots.
 
