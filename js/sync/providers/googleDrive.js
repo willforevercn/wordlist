@@ -2,12 +2,16 @@ import { SyncProvider } from '../types.js';
 import { DEFAULT_GOOGLE_CLIENT_ID } from '../config.js';
 
 const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const DRIVE_SCOPE =
+  'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email';
 const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
+const DRIVE_ABOUT_URL = 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)';
+const USERINFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo';
 const REMOTE_FILENAME = 'wordlist-data.json';
 
 const CLIENT_ID_STORAGE_KEY = 'wordlist_google_client_id_v1';
+const ACCOUNT_STORAGE_KEY = 'wordlist_google_account_v1';
 
 let gisLoadPromise = null;
 
@@ -56,11 +60,33 @@ export class GoogleDriveSyncProvider extends SyncProvider {
     });
 
     this.clientId = this.#loadClientId();
+    this.accountEmail = this.#loadAccountEmail();
     this.accessToken = null;
     this.tokenExpiresAt = 0;
     this.remoteFileId = null;
     this.tokenClient = null;
     this.tokenClientForId = null;
+  }
+
+  #loadAccountEmail() {
+    try {
+      return localStorage.getItem(ACCOUNT_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  #saveAccountEmail(email) {
+    this.accountEmail = String(email || '').trim();
+    try {
+      if (this.accountEmail) {
+        localStorage.setItem(ACCOUNT_STORAGE_KEY, this.accountEmail);
+      } else {
+        localStorage.removeItem(ACCOUNT_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   #loadClientId() {
@@ -110,7 +136,32 @@ export class GoogleDriveSyncProvider extends SyncProvider {
   }
 
   getAccountLabel() {
-    return this.isSignedIn() ? 'Google Drive Connected' : '';
+    return this.accountEmail || '';
+  }
+
+  async #fetchAccountEmail() {
+    try {
+      const res = await this.#authFetch(USERINFO_URL);
+      const data = await res.json();
+      if (data?.email) {
+        this.#saveAccountEmail(data.email);
+        return this.accountEmail;
+      }
+    } catch {
+      // Fall back to Drive about endpoint
+    }
+    try {
+      const res = await this.#authFetch(DRIVE_ABOUT_URL);
+      const data = await res.json();
+      const email = data?.user?.emailAddress || data?.user?.displayName || '';
+      if (email) {
+        this.#saveAccountEmail(email);
+        return this.accountEmail;
+      }
+    } catch {
+      // Non-fatal if profile info cannot be fetched
+    }
+    return this.accountEmail;
   }
 
   async signIn({ prompt = '' } = {}) {
@@ -145,7 +196,7 @@ export class GoogleDriveSyncProvider extends SyncProvider {
         this.accessToken = response.access_token;
         const expiresInSec = Number(response.expires_in) || 3600;
         this.tokenExpiresAt = Date.now() + expiresInSec * 1000;
-        resolve(true);
+        this.#fetchAccountEmail().finally(() => resolve(true));
       };
 
       this.tokenClient.error_callback = (err) => {
@@ -164,6 +215,7 @@ export class GoogleDriveSyncProvider extends SyncProvider {
     this.accessToken = null;
     this.tokenExpiresAt = 0;
     this.remoteFileId = null;
+    this.#saveAccountEmail('');
 
     if (token && window.google?.accounts?.oauth2?.revoke) {
       await new Promise((resolve) => {

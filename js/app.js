@@ -78,6 +78,7 @@ const els = {
   settingsCloseBtn: document.getElementById('settings-close-btn'),
   syncStatusPill: document.getElementById('sync-status-pill'),
   syncLastTime: document.getElementById('sync-last-time'),
+  syncAccountText: document.getElementById('sync-account-text'),
   syncErrorText: document.getElementById('sync-error-text'),
   googleSigninBtn: document.getElementById('google-signin-btn'),
   syncNowBtn: document.getElementById('sync-now-btn'),
@@ -609,6 +610,20 @@ function renderSyncStatus(status = syncService.getStatus()) {
   els.syncLastTime.textContent = status.lastSyncedAt
     ? `Last synced ${formatFullDateTime(status.lastSyncedAt)}`
     : '';
+
+  if (status.accountLabel) {
+    els.syncAccountText.textContent = status.signedIn
+      ? `Signed in as ${status.accountLabel}`
+      : `Last account: ${status.accountLabel}`;
+    els.syncAccountText.classList.remove('hidden');
+    els.syncHeaderBtn.title = status.signedIn
+      ? `Google Drive Sync (${status.accountLabel})`
+      : `Google Drive Sync (last: ${status.accountLabel})`;
+  } else {
+    els.syncAccountText.textContent = '';
+    els.syncAccountText.classList.add('hidden');
+    els.syncHeaderBtn.title = 'Google Drive Sync';
+  }
 
   if (status.lastError) {
     els.syncErrorText.textContent = status.lastError;

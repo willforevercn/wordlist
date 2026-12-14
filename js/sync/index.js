@@ -112,6 +112,7 @@ export class SyncService {
     return {
       providerId: provider?.id || null,
       providerName: provider?.name || '',
+      accountLabel: provider?.getAccountLabel() || '',
       configured: Boolean(provider?.isConfigured()),
       signedIn: Boolean(provider?.isSignedIn()),
       syncing: this.isSyncing,

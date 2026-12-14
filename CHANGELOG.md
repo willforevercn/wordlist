@@ -2,6 +2,9 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.4.3 — 2026-12-14
+- Displayed the signed-in Google account email (`Signed in as ...`) in **Settings → Cloud Sync · Google Drive** and in the top-bar Cloud Sync tooltip.
+
 ## v1.4.2 — 2026-12-14
 - Moved **Comment · 备注** above Chinese and English explanations in the Word Detail sheet and Edit form.
 - Simplified main list cards to show only the word (with phonetic, timestamp, and pronounce button) and its comment; tap a card to view full Chinese and English explanations.
