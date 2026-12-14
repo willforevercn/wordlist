@@ -9,18 +9,62 @@ import {
   groupByAlphabet,
   formatTimeOnly,
   formatFullDateTime,
+  getWordStatus,
+  isToday,
+  isWithinLastDays,
 } from './storage.js';
 import { syncService, googleDriveProvider } from './sync/index.js';
 import { APP_VERSION, VERSION_LOG } from './version.js';
 
+const REVIEW_PREFS_KEY = 'wordlist_review_prefs_v1';
+
+function loadReviewPrefs() {
+  try {
+    const raw = localStorage.getItem(REVIEW_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const opt1 = String(parsed?.opt1 || '10');
+      const opt2 = String(parsed?.opt2 || '20');
+      const activeSize = String(parsed?.activeSize || opt1);
+      return { opt1, opt2, activeSize };
+    }
+  } catch {
+    // Ignore
+  }
+  return { opt1: '10', opt2: '20', activeSize: '10' };
+}
+
+function saveReviewPrefs(prefs) {
+  try {
+    localStorage.setItem(REVIEW_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore
+  }
+}
+
+const initialReviewPrefs = loadReviewPrefs();
+
 // App UI state
 const state = {
-  viewMode: 'date', // 'date' | 'alpha'
+  viewMode: 'date', // 'date' | 'alpha' | 'review'
   dateDir: 'desc',  // 'desc' (newest) | 'asc' (oldest)
   alphaDir: 'asc',  // 'asc' (A-Z) | 'desc' (Z-A)
   searchQuery: '',
+  hideMastered: false,
   activeWordId: null,
   isLookingUp: false,
+
+  // Flashcard Review state
+  reviewScope: 'all', // 'all' | 'today' | '7d'
+  reviewOpt1: initialReviewPrefs.opt1,
+  reviewOpt2: initialReviewPrefs.opt2,
+  reviewSize: initialReviewPrefs.activeSize,
+  reviewQueue: [],
+  reviewIndex: 0,
+  reviewFlipped: false,
+  reviewMasteredCount: 0,
+  reviewLearningCount: 0,
+  reviewComplete: false,
 };
 
 // DOM references
@@ -31,14 +75,55 @@ const els = {
   addWordBtn: document.getElementById('add-word-btn'),
   tabDate: document.getElementById('tab-date'),
   tabAlpha: document.getElementById('tab-alpha'),
+  tabReview: document.getElementById('tab-review'),
   sortDirBtn: document.getElementById('sort-dir-btn'),
+  listSearchRow: document.getElementById('list-search-row'),
   searchInput: document.getElementById('search-input'),
+  hideMasteredBtn: document.getElementById('hide-mastered-btn'),
   wordList: document.getElementById('word-list'),
   alphaRail: document.getElementById('alpha-rail'),
   emptyState: document.getElementById('empty-state'),
   emptyTitle: document.getElementById('empty-title'),
   emptyDesc: document.getElementById('empty-desc'),
   toast: document.getElementById('toast'),
+
+  // Review View
+  reviewView: document.getElementById('review-view'),
+  reviewScopeAll: document.getElementById('review-scope-all'),
+  reviewScopeToday: document.getElementById('review-scope-today'),
+  reviewScope7d: document.getElementById('review-scope-7d'),
+  scopeCountAll: document.getElementById('scope-count-all'),
+  scopeCountToday: document.getElementById('scope-count-today'),
+  scopeCount7d: document.getElementById('scope-count-7d'),
+  reviewSizePills: document.getElementById('review-size-pills'),
+  reviewProgressWrap: document.getElementById('review-progress-wrap'),
+  reviewProgressText: document.getElementById('review-progress-text'),
+  reviewPoolHint: document.getElementById('review-pool-hint'),
+  reviewProgressBar: document.getElementById('review-progress-bar'),
+  reviewCardStage: document.getElementById('review-card-stage'),
+  flashcard: document.getElementById('flashcard'),
+  flashcardFront: document.getElementById('flashcard-front'),
+  flashcardBack: document.getElementById('flashcard-back'),
+  flashcardStatusTag: document.getElementById('flashcard-status-tag'),
+  flashcardWord: document.getElementById('flashcard-word'),
+  flashcardPhonetic: document.getElementById('flashcard-phonetic'),
+  flashcardSpeakBtn: document.getElementById('flashcard-speak-btn'),
+  flashcardBackWord: document.getElementById('flashcard-back-word'),
+  flashcardBackPhonetic: document.getElementById('flashcard-back-phonetic'),
+  flashcardBackSpeakBtn: document.getElementById('flashcard-back-speak-btn'),
+  flashcardBackCommentWrap: document.getElementById('flashcard-back-comment-wrap'),
+  flashcardBackComment: document.getElementById('flashcard-back-comment'),
+  flashcardBackZh: document.getElementById('flashcard-back-zh'),
+  flashcardBackZhDefs: document.getElementById('flashcard-back-zh-defs'),
+  flashcardBackEnDefs: document.getElementById('flashcard-back-en-defs'),
+  reviewLearningBtn: document.getElementById('review-learning-btn'),
+  reviewMasteredBtn: document.getElementById('review-mastered-btn'),
+  reviewComplete: document.getElementById('review-complete'),
+  reviewSummaryText: document.getElementById('review-summary-text'),
+  reviewNextRoundBtn: document.getElementById('review-next-round-btn'),
+  reviewEmpty: document.getElementById('review-empty'),
+  reviewEmptyTitle: document.getElementById('review-empty-title'),
+  reviewEmptyDesc: document.getElementById('review-empty-desc'),
 
   // Detail Sheet
   detailBackdrop: document.getElementById('detail-backdrop'),
@@ -47,6 +132,7 @@ const els = {
   detailAudioBtn: document.getElementById('detail-audio-btn'),
   detailCloseBtn: document.getElementById('detail-close-btn'),
   detailTimestamp: document.getElementById('detail-timestamp'),
+  detailMasteredBtn: document.getElementById('detail-mastered-btn'),
   detailReadView: document.getElementById('detail-read-view'),
   detailZhMain: document.getElementById('detail-zh-main'),
   detailZhDefs: document.getElementById('detail-zh-defs'),
@@ -86,6 +172,8 @@ const els = {
   googleSetupDetails: document.getElementById('google-setup-details'),
   googleClientIdInput: document.getElementById('google-client-id-input'),
   saveGoogleClientIdBtn: document.getElementById('save-google-client-id-btn'),
+  reviewOpt1: document.getElementById('review-opt-1'),
+  reviewOpt2: document.getElementById('review-opt-2'),
   providerSelect: document.getElementById('provider-select'),
   providerDesc: document.getElementById('provider-desc'),
   customEndpointWrap: document.getElementById('custom-endpoint-wrap'),
@@ -248,22 +336,34 @@ function escapeHtml(str) {
 
 function updateSortControls() {
   const isDate = state.viewMode === 'date';
+  const isAlpha = state.viewMode === 'alpha';
+  const isReview = state.viewMode === 'review';
+
   els.tabDate.classList.toggle('active', isDate);
   els.tabDate.setAttribute('aria-selected', String(isDate));
-  els.tabAlpha.classList.toggle('active', !isDate);
-  els.tabAlpha.setAttribute('aria-selected', String(!isDate));
+  els.tabAlpha.classList.toggle('active', isAlpha);
+  els.tabAlpha.setAttribute('aria-selected', String(isAlpha));
+  els.tabReview.classList.toggle('active', isReview);
+  els.tabReview.setAttribute('aria-selected', String(isReview));
+
+  els.sortDirBtn.classList.toggle('hidden', isReview);
+  els.listSearchRow.classList.toggle('hidden', isReview);
 
   if (isDate) {
     els.sortDirBtn.textContent = state.dateDir === 'desc' ? 'Newest' : 'Oldest';
-  } else {
+  } else if (isAlpha) {
     els.sortDirBtn.textContent = state.alphaDir === 'asc' ? 'A → Z' : 'Z → A';
   }
 }
 
 function filterWords(words, query) {
+  let list = words;
+  if (state.hideMastered) {
+    list = list.filter((w) => !w.mastered);
+  }
   const q = query.trim().toLowerCase();
-  if (!q) return words;
-  return words.filter((w) => {
+  if (!q) return list;
+  return list.filter((w) => {
     if (w.word.toLowerCase().includes(q)) return true;
     if ((w.chineseTranslation || '').toLowerCase().includes(q)) return true;
     if ((w.notes || '').toLowerCase().includes(q)) return true;
@@ -278,9 +378,26 @@ function filterWords(words, query) {
 function renderList() {
   const allWords = wordStorage.getAll();
   els.wordCountBadge.textContent = String(allWords.length);
+  updateSortControls();
+
+  if (state.viewMode === 'review') {
+    els.wordList.classList.add('hidden');
+    els.emptyState.classList.add('hidden');
+    els.alphaRail.classList.add('hidden');
+    els.reviewView.classList.remove('hidden');
+    renderReviewView();
+    return;
+  }
+
+  els.reviewView.classList.add('hidden');
+  els.wordList.classList.remove('hidden');
+
+  const masteredCount = allWords.filter((w) => w.mastered).length;
+  els.hideMasteredBtn.classList.toggle('hidden', masteredCount === 0);
+  els.hideMasteredBtn.classList.toggle('active', state.hideMastered);
+  els.hideMasteredBtn.setAttribute('aria-pressed', String(state.hideMastered));
 
   const filtered = filterWords(allWords, state.searchQuery);
-  updateSortControls();
 
   if (filtered.length === 0) {
     els.wordList.innerHTML = '';
@@ -291,6 +408,9 @@ function renderList() {
     if (allWords.length > 0 && state.searchQuery.trim()) {
       els.emptyTitle.textContent = 'No matching words';
       els.emptyDesc.textContent = `No saved words match "${state.searchQuery.trim()}".`;
+    } else if (allWords.length > 0 && state.hideMastered) {
+      els.emptyTitle.textContent = 'All words mastered!';
+      els.emptyDesc.textContent = 'Tap "Hide ✓" above to view your mastered words.';
     } else {
       els.emptyTitle.textContent = 'No words yet';
       els.emptyDesc.textContent =
@@ -325,6 +445,7 @@ function renderList() {
               <div class="word-card-top">
                 <div class="word-title-wrap">
                   <span class="word-text">${escapeHtml(w.word)}</span>
+                  ${w.mastered ? '<span class="mastered-badge" title="Mastered" aria-label="Mastered">✓</span>' : ''}
                   ${w.phonetic ? `<span class="phonetic">${escapeHtml(w.phonetic)}</span>` : ''}
                 </div>
                 <div class="word-card-right">
@@ -378,6 +499,212 @@ function renderList() {
     els.alphaRail.classList.add('hidden');
     els.wordList.classList.remove('with-rail');
   }
+}
+
+/* Flashcard Review Mode */
+function getConfiguredReviewSizes() {
+  const opts = [state.reviewOpt1];
+  if (state.reviewOpt2 && state.reviewOpt2 !== state.reviewOpt1) {
+    opts.push(state.reviewOpt2);
+  }
+  return opts;
+}
+
+function formatReviewSizeLabel(val) {
+  return val === 'all' ? 'All' : String(val);
+}
+
+function getReviewPool(scope = state.reviewScope) {
+  const unmastered = wordStorage.getAll().filter((w) => !w.mastered);
+  if (scope === 'today') {
+    return unmastered.filter((w) => isToday(w.createdAt));
+  }
+  if (scope === '7d') {
+    return unmastered.filter((w) => isWithinLastDays(w.createdAt, 7));
+  }
+  return unmastered;
+}
+
+function shuffleArray(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function startReviewRound() {
+  const sizes = getConfiguredReviewSizes();
+  if (!sizes.includes(state.reviewSize)) {
+    state.reviewSize = sizes[0];
+  }
+
+  const pool = getReviewPool(state.reviewScope);
+  const shuffled = shuffleArray(pool);
+  const limit = state.reviewSize === 'all' ? shuffled.length : Number(state.reviewSize) || 10;
+
+  state.reviewQueue = shuffled.slice(0, limit).map((w) => w.id);
+  state.reviewIndex = 0;
+  state.reviewFlipped = false;
+  state.reviewMasteredCount = 0;
+  state.reviewLearningCount = 0;
+  state.reviewComplete = false;
+}
+
+function renderReviewView() {
+  // Update scope counts (unmastered only)
+  const allPool = getReviewPool('all');
+  const todayPool = getReviewPool('today');
+  const d7Pool = getReviewPool('7d');
+
+  els.scopeCountAll.textContent = String(allPool.length);
+  els.scopeCountToday.textContent = String(todayPool.length);
+  els.scopeCount7d.textContent = String(d7Pool.length);
+
+  els.reviewScopeAll.classList.toggle('active', state.reviewScope === 'all');
+  els.reviewScopeToday.classList.toggle('active', state.reviewScope === 'today');
+  els.reviewScope7d.classList.toggle('active', state.reviewScope === '7d');
+
+  // Render max 2 configured round size pills
+  const sizes = getConfiguredReviewSizes();
+  if (!sizes.includes(state.reviewSize)) {
+    state.reviewSize = sizes[0];
+  }
+  els.reviewSizePills.innerHTML = sizes
+    .map(
+      (val) => `
+      <button
+        type="button"
+        class="size-pill ${val === state.reviewSize ? 'active' : ''}"
+        data-review-size="${escapeHtml(val)}"
+      >${escapeHtml(formatReviewSizeLabel(val))}</button>
+    `
+    )
+    .join('');
+
+  if (state.reviewComplete) {
+    els.reviewProgressWrap.classList.add('hidden');
+    els.reviewCardStage.classList.add('hidden');
+    els.reviewEmpty.classList.add('hidden');
+    els.reviewComplete.classList.remove('hidden');
+
+    const total = state.reviewMasteredCount + state.reviewLearningCount;
+    const remaining = getReviewPool(state.reviewScope).length;
+    els.reviewSummaryText.textContent =
+      `Reviewed ${total} word${total === 1 ? '' : 's'} · ${state.reviewMasteredCount} Mastered · ${state.reviewLearningCount} Still Learning` +
+      (remaining > 0 ? ` (${remaining} unmastered left)` : ' (All mastered!)');
+    els.reviewNextRoundBtn.textContent = remaining > 0 ? 'Next Round' : 'Done';
+    els.reviewNextRoundBtn.disabled = remaining === 0;
+    return;
+  }
+
+  // Filter out any word that may have been deleted mid-round
+  const currentId = state.reviewQueue[state.reviewIndex];
+  const currentEntry = currentId ? wordStorage.findById(currentId) : null;
+
+  if (!currentEntry) {
+    els.reviewProgressWrap.classList.add('hidden');
+    els.reviewCardStage.classList.add('hidden');
+    els.reviewComplete.classList.add('hidden');
+    els.reviewEmpty.classList.remove('hidden');
+
+    const totalWords = wordStorage.getAll().length;
+    if (totalWords === 0) {
+      els.reviewEmptyTitle.textContent = 'No words to review';
+      els.reviewEmptyDesc.textContent = 'Add some English words above first, then come back to review them.';
+    } else if (state.reviewScope === 'today') {
+      els.reviewEmptyTitle.textContent = 'No unmastered words from today';
+      els.reviewEmptyDesc.textContent = 'Switch to 7 Days or All to review earlier words.';
+    } else if (state.reviewScope === '7d') {
+      els.reviewEmptyTitle.textContent = 'No unmastered words from last 7 days';
+      els.reviewEmptyDesc.textContent = 'Switch to All to review older words.';
+    } else {
+      els.reviewEmptyTitle.textContent = 'All caught up!';
+      els.reviewEmptyDesc.textContent = 'Every word in your list is marked Mastered.';
+    }
+    return;
+  }
+
+  els.reviewEmpty.classList.add('hidden');
+  els.reviewComplete.classList.add('hidden');
+  els.reviewProgressWrap.classList.remove('hidden');
+  els.reviewCardStage.classList.remove('hidden');
+
+  const totalInRound = state.reviewQueue.length;
+  const currentNum = state.reviewIndex + 1;
+  const pct = Math.round((currentNum / totalInRound) * 100);
+  els.reviewProgressText.textContent = `${currentNum} / ${totalInRound}`;
+  els.reviewPoolHint.textContent = `${getReviewPool(state.reviewScope).length} unmastered in range`;
+  els.reviewProgressBar.style.width = `${pct}%`;
+
+  const status = getWordStatus(currentEntry);
+  els.flashcardStatusTag.textContent =
+    status === 'learning'
+      ? `Learning · Reviewed ${currentEntry.reviewCount}×`
+      : 'New';
+
+  // Front face
+  els.flashcardWord.textContent = currentEntry.word;
+  els.flashcardPhonetic.textContent = currentEntry.phonetic || '';
+
+  // Back face
+  els.flashcardBackWord.textContent = currentEntry.word;
+  els.flashcardBackPhonetic.textContent = currentEntry.phonetic || '';
+
+  if (currentEntry.notes && currentEntry.notes.trim()) {
+    els.flashcardBackCommentWrap.classList.remove('hidden');
+    els.flashcardBackComment.textContent = currentEntry.notes.trim();
+  } else {
+    els.flashcardBackCommentWrap.classList.add('hidden');
+  }
+
+  els.flashcardBackZh.textContent = currentEntry.chineseTranslation || '暂无中文释义';
+  els.flashcardBackZhDefs.innerHTML = (currentEntry.chineseDefinitions || [])
+    .map((d) => `<li>${escapeHtml(d)}</li>`)
+    .join('');
+
+  if (currentEntry.englishDefinitions && currentEntry.englishDefinitions.length > 0) {
+    els.flashcardBackEnDefs.innerHTML = currentEntry.englishDefinitions
+      .slice(0, 3)
+      .map(
+        (d) => `
+        <li>
+          ${d.partOfSpeech ? `<span class="pos-tag">${escapeHtml(d.partOfSpeech)}</span>` : ''}
+          <span>${escapeHtml(d.definition)}</span>
+        </li>
+      `
+      )
+      .join('');
+  } else {
+    els.flashcardBackEnDefs.innerHTML = '<li>No English explanation yet.</li>';
+  }
+
+  els.flashcardFront.classList.toggle('hidden', state.reviewFlipped);
+  els.flashcardBack.classList.toggle('hidden', !state.reviewFlipped);
+}
+
+function handleReviewAnswer(mastered) {
+  const currentId = state.reviewQueue[state.reviewIndex];
+  if (!currentId) return;
+
+  wordStorage.recordReview(currentId, mastered);
+  syncService.schedulePush();
+
+  if (mastered) {
+    state.reviewMasteredCount += 1;
+  } else {
+    state.reviewLearningCount += 1;
+  }
+
+  state.reviewIndex += 1;
+  state.reviewFlipped = false;
+
+  if (state.reviewIndex >= state.reviewQueue.length) {
+    state.reviewComplete = true;
+  }
+
+  renderReviewView();
 }
 
 /* Add New Word */
@@ -441,6 +768,21 @@ function openDetailSheet(wordId) {
   els.detailWordTitle.textContent = entry.word;
   els.detailPhonetic.textContent = entry.phonetic || '';
   els.detailTimestamp.textContent = `Added ${formatFullDateTime(entry.createdAt)}`;
+
+  const status = getWordStatus(entry);
+  if (status === 'mastered') {
+    els.detailMasteredBtn.textContent = '✓ Mastered';
+    els.detailMasteredBtn.classList.add('mastered');
+    els.detailMasteredBtn.title = 'Tap to unmark as mastered';
+  } else if (status === 'learning') {
+    els.detailMasteredBtn.textContent = `Learning (${entry.reviewCount}×) · Mark ✓`;
+    els.detailMasteredBtn.classList.remove('mastered');
+    els.detailMasteredBtn.title = 'Tap to mark as mastered';
+  } else {
+    els.detailMasteredBtn.textContent = 'New · Mark ✓';
+    els.detailMasteredBtn.classList.remove('mastered');
+    els.detailMasteredBtn.title = 'Tap to mark as mastered';
+  }
 
   els.detailAudioBtn.dataset.wordId = entry.id;
 
@@ -695,6 +1037,8 @@ function renderSettings() {
 
   els.googleClientIdInput.value = googleDriveProvider.getClientId();
   els.googleSetupDetails.open = !googleDriveProvider.isConfigured();
+  els.reviewOpt1.value = state.reviewOpt1;
+  els.reviewOpt2.value = state.reviewOpt2;
   renderSyncStatus();
   renderVersionLog();
 }
@@ -767,6 +1111,77 @@ els.tabAlpha.addEventListener('click', () => {
   renderList();
 });
 
+els.tabReview.addEventListener('click', () => {
+  const wasReview = state.viewMode === 'review';
+  state.viewMode = 'review';
+  if (!wasReview) {
+    startReviewRound();
+  }
+  renderList();
+});
+
+els.hideMasteredBtn.addEventListener('click', () => {
+  state.hideMastered = !state.hideMastered;
+  renderList();
+});
+
+// Review mode event handlers
+for (const btn of [els.reviewScopeAll, els.reviewScopeToday, els.reviewScope7d]) {
+  btn.addEventListener('click', () => {
+    state.reviewScope = btn.dataset.scope;
+    startReviewRound();
+    renderReviewView();
+  });
+}
+
+els.reviewSizePills.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-review-size]');
+  if (!btn) return;
+  state.reviewSize = btn.dataset.reviewSize;
+  saveReviewPrefs({
+    opt1: state.reviewOpt1,
+    opt2: state.reviewOpt2,
+    activeSize: state.reviewSize,
+  });
+  startReviewRound();
+  renderReviewView();
+});
+
+els.flashcard.addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  state.reviewFlipped = !state.reviewFlipped;
+  renderReviewView();
+});
+
+els.flashcard.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (e.target.closest('button')) return;
+  e.preventDefault();
+  state.reviewFlipped = !state.reviewFlipped;
+  renderReviewView();
+});
+
+els.flashcardSpeakBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const currentId = state.reviewQueue[state.reviewIndex];
+  const entry = currentId ? wordStorage.findById(currentId) : null;
+  if (entry) pronounceWord(entry, els.flashcardSpeakBtn);
+});
+
+els.flashcardBackSpeakBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const currentId = state.reviewQueue[state.reviewIndex];
+  const entry = currentId ? wordStorage.findById(currentId) : null;
+  if (entry) pronounceWord(entry, els.flashcardBackSpeakBtn);
+});
+
+els.reviewLearningBtn.addEventListener('click', () => handleReviewAnswer(false));
+els.reviewMasteredBtn.addEventListener('click', () => handleReviewAnswer(true));
+els.reviewNextRoundBtn.addEventListener('click', () => {
+  startReviewRound();
+  renderReviewView();
+});
+
 els.sortDirBtn.addEventListener('click', () => {
   if (state.viewMode === 'date') {
     state.dateDir = state.dateDir === 'desc' ? 'asc' : 'desc';
@@ -822,6 +1237,17 @@ els.detailBackdrop.addEventListener('click', (e) => {
 els.detailAudioBtn.addEventListener('click', () => {
   const entry = wordStorage.findById(state.activeWordId);
   if (entry) pronounceWord(entry, els.detailAudioBtn);
+});
+
+els.detailMasteredBtn.addEventListener('click', () => {
+  const entry = wordStorage.findById(state.activeWordId);
+  if (!entry) return;
+  const nextMastered = !entry.mastered;
+  wordStorage.setMastered(entry.id, nextMastered);
+  syncService.schedulePush();
+  renderList();
+  openDetailSheet(entry.id);
+  showToast(nextMastered ? `Marked "${entry.word}" as Mastered` : `Moved "${entry.word}" back to Learning`);
 });
 
 els.detailCommentToggleBtn.addEventListener('click', () => {
@@ -894,6 +1320,27 @@ els.providerSelect.addEventListener('change', (e) => {
   renderSettings();
   showToast('Dictionary provider switched');
 });
+
+const handleReviewOptChange = () => {
+  state.reviewOpt1 = els.reviewOpt1.value;
+  state.reviewOpt2 = els.reviewOpt2.value;
+  const sizes = getConfiguredReviewSizes();
+  if (!sizes.includes(state.reviewSize)) {
+    state.reviewSize = sizes[0];
+  }
+  saveReviewPrefs({
+    opt1: state.reviewOpt1,
+    opt2: state.reviewOpt2,
+    activeSize: state.reviewSize,
+  });
+  if (state.viewMode === 'review') {
+    startReviewRound();
+    renderReviewView();
+  }
+  showToast('Review round options saved');
+};
+els.reviewOpt1.addEventListener('change', handleReviewOptChange);
+els.reviewOpt2.addEventListener('change', handleReviewOptChange);
 els.saveEndpointBtn.addEventListener('click', () => {
   saveCustomEndpointUrl(els.customEndpointInput.value);
   showToast('Custom endpoint saved');

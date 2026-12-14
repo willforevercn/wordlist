@@ -77,6 +77,10 @@ export const wordStorage = {
         : [],
       notes: lookupResult.notes || '',
       provider: lookupResult.provider || 'manual',
+      mastered: Boolean(lookupResult.mastered),
+      masteredAt: lookupResult.masteredAt || null,
+      reviewCount: Number(lookupResult.reviewCount) || 0,
+      lastReviewedAt: lookupResult.lastReviewedAt || null,
       createdAt: lookupResult.createdAt || now,
       updatedAt: now,
       deletedAt: null,
@@ -130,6 +134,34 @@ export const wordStorage = {
     return true;
   },
 
+  /**
+   * Records a flashcard review result (mastered or still learning) and increments reviewCount.
+   */
+  recordReview(id, mastered) {
+    const current = this.findById(id);
+    if (!current) return null;
+    const now = new Date().toISOString();
+    return this.update(id, {
+      mastered: Boolean(mastered),
+      masteredAt: mastered ? now : null,
+      reviewCount: (Number(current.reviewCount) || 0) + 1,
+      lastReviewedAt: now,
+    });
+  },
+
+  /**
+   * Toggles mastered status manually from the Word Detail sheet without incrementing reviewCount.
+   */
+  setMastered(id, mastered) {
+    const current = this.findById(id);
+    if (!current) return null;
+    const now = new Date().toISOString();
+    return this.update(id, {
+      mastered: Boolean(mastered),
+      masteredAt: mastered ? now : null,
+    });
+  },
+
   exportJson() {
     return JSON.stringify(
       {
@@ -172,6 +204,10 @@ export const wordStorage = {
         chineseDefinitions: Array.isArray(item.chineseDefinitions) ? item.chineseDefinitions : [],
         notes: String(item.notes || ''),
         provider: String(item.provider || 'imported'),
+        mastered: Boolean(item.mastered),
+        masteredAt: item.masteredAt || null,
+        reviewCount: Number(item.reviewCount) || 0,
+        lastReviewedAt: item.lastReviewedAt || null,
         createdAt: item.createdAt || new Date().toISOString(),
         updatedAt: item.updatedAt || new Date().toISOString(),
         deletedAt: null,
@@ -236,6 +272,34 @@ export function formatFullDateTime(isoString) {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+/**
+ * Returns the derived learning status of a word: 'mastered' | 'learning' | 'new'.
+ */
+export function getWordStatus(entry) {
+  if (!entry) return 'new';
+  if (entry.mastered) return 'mastered';
+  return (Number(entry.reviewCount) || 0) > 0 ? 'learning' : 'new';
+}
+
+/**
+ * Checks whether an ISO timestamp falls on today's local calendar date.
+ */
+export function isToday(isoString) {
+  return toLocalDateKey(isoString) === toLocalDateKey(new Date().toISOString());
+}
+
+/**
+ * Checks whether an ISO timestamp falls within the last `days` calendar days (inclusive of today).
+ */
+export function isWithinLastDays(isoString, days = 7) {
+  const d = new Date(isoString);
+  if (Number.isNaN(d.getTime())) return false;
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - (days - 1));
+  return d.getTime() >= start.getTime();
 }
 
 /**
