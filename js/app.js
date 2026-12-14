@@ -159,8 +159,9 @@ const els = {
 
   // Settings Sheet
   syncHeaderBtn: document.getElementById('sync-header-btn'),
-  headerAccountBtn: document.getElementById('header-account-btn'),
-  headerAccountText: document.getElementById('header-account-text'),
+  syncCloudIcon: document.getElementById('sync-cloud-icon'),
+  syncCloudOffIcon: document.getElementById('sync-cloud-off-icon'),
+  syncHeaderLabel: document.getElementById('sync-header-label'),
   settingsBtn: document.getElementById('settings-btn'),
   settingsBackdrop: document.getElementById('settings-backdrop'),
   settingsCloseBtn: document.getElementById('settings-close-btn'),
@@ -932,39 +933,58 @@ function handleDeleteWord() {
 
 /* Cloud Sync UI */
 function renderSyncStatus(status = syncService.getStatus()) {
-  els.syncHeaderBtn.classList.toggle('connected', status.signedIn);
-  els.syncHeaderBtn.classList.toggle('syncing', status.syncing);
-  els.syncHeaderBtn.classList.toggle('error', Boolean(status.lastError) && !status.syncing);
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
-  els.headerAccountBtn.classList.toggle('connected', status.signedIn);
-  els.headerAccountBtn.classList.toggle('syncing', status.syncing);
+  els.syncHeaderBtn.classList.remove(
+    'state-connected',
+    'state-syncing',
+    'state-reconnect',
+    'state-signed-out',
+    'state-offline',
+    'state-error'
+  );
+  els.syncCloudIcon.classList.toggle('hidden', isOffline);
+  els.syncCloudOffIcon.classList.toggle('hidden', !isOffline);
 
-  if (status.syncing) {
+  if (isOffline) {
+    els.syncHeaderBtn.classList.add('state-offline');
+    els.syncHeaderLabel.textContent = 'Offline';
+    els.syncStatusPill.textContent = 'Offline';
+    els.syncStatusPill.classList.remove('connected');
+  } else if (status.syncing) {
+    els.syncHeaderBtn.classList.add('state-syncing');
+    els.syncHeaderLabel.textContent = 'Syncing…';
     els.syncStatusPill.textContent = status.accountLabel
       ? `Syncing ${status.accountLabel}…`
       : 'Syncing…';
     els.syncStatusPill.classList.add('connected');
-    els.headerAccountText.textContent = status.accountLabel
-      ? `Syncing ${status.accountLabel}…`
-      : 'Syncing…';
+  } else if (status.lastError) {
+    els.syncHeaderBtn.classList.add('state-error');
+    els.syncHeaderLabel.textContent = 'Sync failed';
+    els.syncStatusPill.textContent = 'Sync failed';
+    els.syncStatusPill.classList.remove('connected');
   } else if (status.signedIn) {
+    els.syncHeaderBtn.classList.add('state-connected');
+    els.syncHeaderLabel.textContent = status.accountLabel || 'Connected';
     els.syncStatusPill.textContent = status.accountLabel
       ? `Connected to ${status.accountLabel}`
       : 'Connected';
     els.syncStatusPill.classList.add('connected');
-    els.headerAccountText.textContent = status.accountLabel || 'Connected to Google Drive';
-  } else if (status.configured) {
-    els.syncStatusPill.textContent = status.accountLabel
-      ? `Not signed in · ${status.accountLabel}`
-      : 'Not signed in';
+  } else if (status.configured && status.accountLabel) {
+    els.syncHeaderBtn.classList.add('state-reconnect');
+    els.syncHeaderLabel.textContent = 'Reconnect';
+    els.syncStatusPill.textContent = `Not signed in · ${status.accountLabel}`;
     els.syncStatusPill.classList.remove('connected');
-    els.headerAccountText.textContent = status.accountLabel
-      ? `${status.accountLabel} · Tap to reconnect`
-      : 'Local only · Sign in to sync';
+  } else if (status.configured) {
+    els.syncHeaderBtn.classList.add('state-signed-out');
+    els.syncHeaderLabel.textContent = 'Sign in to sync';
+    els.syncStatusPill.textContent = 'Not signed in';
+    els.syncStatusPill.classList.remove('connected');
   } else {
+    els.syncHeaderBtn.classList.add('state-signed-out');
+    els.syncHeaderLabel.textContent = 'Configure sync';
     els.syncStatusPill.textContent = 'Not configured';
     els.syncStatusPill.classList.remove('connected');
-    els.headerAccountText.textContent = 'Local only · Configure sync';
   }
 
   els.syncLastTime.textContent = status.lastSyncedAt
@@ -1296,7 +1316,11 @@ els.editCancelBtn.addEventListener('click', () => {
 els.detailEditForm.addEventListener('submit', handleSaveEdit);
 
 // Settings & Cloud Sync Sheet events
-const handleQuickSyncTap = () => {
+els.syncHeaderBtn.addEventListener('click', () => {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    showToast('You are offline — changes are saved locally');
+    return;
+  }
   const status = syncService.getStatus();
   if (!status.configured) {
     openSettingsSheet();
@@ -1309,9 +1333,7 @@ const handleQuickSyncTap = () => {
   } else {
     handleManualSync();
   }
-};
-els.syncHeaderBtn.addEventListener('click', handleQuickSyncTap);
-els.headerAccountBtn.addEventListener('click', handleQuickSyncTap);
+});
 els.googleSigninBtn.addEventListener('click', handleGoogleSignInAndSync);
 els.syncNowBtn.addEventListener('click', handleManualSync);
 els.googleSignoutBtn.addEventListener('click', handleGoogleSignOut);
@@ -1398,5 +1420,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('online', () => {
+  renderSyncStatus();
   syncService.autoSyncIfPossible();
+});
+
+window.addEventListener('offline', () => {
+  renderSyncStatus();
 });

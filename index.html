@@ -15,29 +15,26 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="css/style.css?v=1.5.3" />
+  <link rel="stylesheet" href="css/style.css?v=1.5.4" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Navigation Bar -->
     <header class="top-bar">
       <div class="top-bar-row">
-        <div class="title-col">
-          <div class="title-group">
-            <h1>WordLog</h1>
-            <span id="word-count-badge" class="count-badge" aria-label="Total words">0</span>
-          </div>
-          <button id="header-account-btn" class="header-account-btn" type="button" title="Google Drive Sync">
-            <span id="header-account-dot" class="account-dot" aria-hidden="true"></span>
-            <span id="header-account-text" class="header-account-text">Local only · Sign in to sync</span>
-          </button>
+        <div class="title-group">
+          <h1>WordLog</h1>
+          <span id="word-count-badge" class="count-badge" aria-label="Total words">0</span>
         </div>
         <div class="top-bar-actions">
-          <button id="sync-header-btn" class="icon-btn sync-icon-btn" type="button" aria-label="Cloud Sync" title="Google Drive Sync">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+          <button id="sync-header-btn" class="sync-pill-btn state-signed-out" type="button" aria-label="Cloud Sync" title="Google Drive Sync">
+            <svg id="sync-cloud-icon" class="sync-cloud-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"></path>
             </svg>
-            <span id="sync-status-dot" class="sync-dot" aria-hidden="true"></span>
+            <svg id="sync-cloud-off-icon" class="sync-cloud-icon hidden" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27z"></path>
+            </svg>
+            <span id="sync-header-label" class="sync-header-label">Sign in to sync</span>
           </button>
           <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings" title="Settings">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -424,6 +421,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=1.5.3"></script>
+  <script type="module" src="js/app.js?v=1.5.4"></script>
 </body>
 </html>

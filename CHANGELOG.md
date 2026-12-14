@@ -2,6 +2,9 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.5.4 — 2026-12-14
+- Unified the header sync button and account display into a single sleek pill with a 6-state filled cloud icon (`Connected`, `Syncing`, `Reconnect`, `Sign in to sync`, `Offline`, and `Sync failed`), removing duplicate status dots.
+
 ## v1.5.3 — 2026-12-14
 - Displayed the signed-in Google account directly under **WordLog** in the main header (showing `Local only · Sign in to sync` for signed-out users and `<email> · Tap to reconnect` when a token expires).
 - Combined the Settings Cloud Sync status badge into a single **`Connected to <email>`** pill.
