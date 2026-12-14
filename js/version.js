@@ -1,6 +1,15 @@
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 
 export const VERSION_LOG = [
+  {
+    version: '1.4.1',
+    date: '2026-12-14',
+    changes: [
+      'Configured default Google OAuth Client ID for one-tap Google Drive sync.',
+      'Switched Service Worker to network-first so iPhone Safari loads updates on the first refresh.',
+      'Split GitHub Pages workflow into build + deploy jobs to prevent artifact race failures.',
+    ],
+  },
   {
     version: '1.4.0',
     date: '2026-12-14',

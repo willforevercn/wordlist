@@ -8,4 +8,5 @@
  * Note: Web OAuth Client IDs are public by design (there is no client secret).
  * You can also configure or override this value in the app's Settings sheet.
  */
-export const DEFAULT_GOOGLE_CLIENT_ID = '';
+export const DEFAULT_GOOGLE_CLIENT_ID =
+  '377393974613-3bg3hpl4s8ah4edclsqko1gc7146nu5m.apps.googleusercontent.com';

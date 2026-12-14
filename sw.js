@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordlog-shell-v6';
+const CACHE_NAME = 'wordlog-shell-v8';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -47,19 +47,17 @@ self.addEventListener('fetch', (event) => {
   // Only cache same-origin app shell assets; let external dictionary APIs go straight to network
   if (url.origin !== self.location.origin) return;
 
+  // Network-first for app shell so new deploys appear on the very first refresh,
+  // with automatic cache fallback when offline.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(request)
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });
