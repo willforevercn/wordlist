@@ -2,6 +2,11 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.4.1 — 2026-12-14
+- Configured the default Google OAuth Client ID for one-tap Google Drive sync.
+- Switched Service Worker (`sw.js`) to **network-first** with offline cache fallback so iPhone Safari loads updates on the first refresh.
+- Split `.github/workflows/deploy.yml` into `build` + `deploy` jobs to prevent GitHub Pages artifact race failures.
+
 ## v1.4.0 — 2026-12-14
 - Renamed the app from **Wordlist** to **WordLog** across the UI, PWA manifest, iOS Home Screen title, icon, and backup exports.
 - Added an in-app **Version Log** in **Settings** and `CHANGELOG.md` so you can verify the running version on iPhone Safari at a glance.
