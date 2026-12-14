@@ -352,9 +352,9 @@ function renderList() {
                   </button>
                 </div>
               </div>
+              ${commentLine}
               ${zhLine}
               <div class="word-en-preview">${enPreview}</div>
-              ${commentLine}
             </div>
           `;
         })
