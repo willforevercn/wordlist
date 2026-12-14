@@ -1,6 +1,14 @@
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.4.2';
 
 export const VERSION_LOG = [
+  {
+    version: '1.4.2',
+    date: '2026-12-14',
+    changes: [
+      'Moved Customized Comment above Chinese and English explanations in the detail sheet and edit form.',
+      'Simplified main word list cards to show only the word and its comment (tap to view full explanations).',
+    ],
+  },
   {
     version: '1.4.1',
     date: '2026-12-14',

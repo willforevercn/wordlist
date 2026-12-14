@@ -309,15 +309,6 @@ function renderList() {
     .map((group) => {
       const itemsHtml = group.items
         .map((w) => {
-          const firstEn = w.englishDefinitions?.[0];
-          const enPreview = firstEn
-            ? `${firstEn.partOfSpeech ? `<span class="pos-tag">${escapeHtml(firstEn.partOfSpeech)}</span>` : ''}${escapeHtml(firstEn.definition)}`
-            : '<span style="opacity:0.65">No English definition yet</span>';
-
-          const zhLine = w.chineseTranslation
-            ? `<div class="word-zh">${escapeHtml(w.chineseTranslation)}</div>`
-            : '';
-
           const timeText =
             state.viewMode === 'date'
               ? formatTimeOnly(w.createdAt)
@@ -352,8 +343,6 @@ function renderList() {
                   </button>
                 </div>
               </div>
-              ${zhLine}
-              <div class="word-en-preview">${enPreview}</div>
               ${commentLine}
             </div>
           `;

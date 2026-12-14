@@ -2,6 +2,10 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.4.2 — 2026-12-14
+- Moved **Comment · 备注** above Chinese and English explanations in the Word Detail sheet and Edit form.
+- Simplified main list cards to show only the word (with phonetic, timestamp, and pronounce button) and its comment; tap a card to view full Chinese and English explanations.
+
 ## v1.4.1 — 2026-12-14
 - Configured the default Google OAuth Client ID for one-tap Google Drive sync.
 - Switched Service Worker (`sw.js`) to **network-first** with offline cache fallback so iPhone Safari loads updates on the first refresh.

@@ -131,17 +131,6 @@
 
         <!-- Read View -->
         <div id="detail-read-view">
-          <section class="detail-section">
-            <h3>中文释义 · Chinese</h3>
-            <p id="detail-zh-main" class="zh-main"></p>
-            <ul id="detail-zh-defs" class="zh-def-list"></ul>
-          </section>
-
-          <section class="detail-section">
-            <h3>English Explanation</h3>
-            <ul id="detail-en-defs" class="en-def-list"></ul>
-          </section>
-
           <section id="detail-comment-section" class="detail-section comment-section">
             <div class="section-header-row">
               <h3>Comment · 备注</h3>
@@ -155,6 +144,17 @@
                 <button type="submit" class="primary-btn small-btn">Save Comment</button>
               </div>
             </form>
+          </section>
+
+          <section class="detail-section">
+            <h3>中文释义 · Chinese</h3>
+            <p id="detail-zh-main" class="zh-main"></p>
+            <ul id="detail-zh-defs" class="zh-def-list"></ul>
+          </section>
+
+          <section class="detail-section">
+            <h3>English Explanation</h3>
+            <ul id="detail-en-defs" class="en-def-list"></ul>
           </section>
 
           <div id="detail-provider-caption" class="provider-caption"></div>
@@ -173,6 +173,10 @@
             <input id="edit-phonetic" type="text" placeholder="/.../" />
           </label>
           <label>
+            <span>Customized Comment</span>
+            <textarea id="edit-notes" rows="2" placeholder="Memory hook, context, etc."></textarea>
+          </label>
+          <label>
             <span>Chinese Translation (中文)</span>
             <input id="edit-zh-main" type="text" placeholder="中文释义" />
           </label>
@@ -183,10 +187,6 @@
           <label>
             <span>English Definitions (one per line, optional "pos: definition")</span>
             <textarea id="edit-en-defs" rows="4" placeholder="noun: ..."></textarea>
-          </label>
-          <label>
-            <span>Customized Comment</span>
-            <textarea id="edit-notes" rows="2" placeholder="Memory hook, context, etc."></textarea>
           </label>
           <div class="sheet-actions">
             <button id="edit-cancel-btn" class="secondary-btn" type="button">Cancel</button>
