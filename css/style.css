@@ -542,8 +542,8 @@ a:hover {
 
 .word-title-wrap {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 7px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -804,9 +804,9 @@ a:hover {
 
 .zh-main {
   margin: 0 0 6px;
-  font-size: 19px;
-  font-weight: 600;
-  color: var(--accent);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--text);
 }
 
 .zh-def-list,
@@ -816,6 +816,7 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  font-size: 15px;
 }
 
 .en-def-list li {
@@ -848,6 +849,30 @@ a:hover {
   font-weight: 600;
   padding: 2px 4px;
   cursor: pointer;
+}
+
+.inline-comment-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inline-comment-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.inline-comment-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .comment-text {
@@ -1291,6 +1316,13 @@ a:hover {
   font-weight: 700;
   letter-spacing: -0.02em;
   word-break: break-word;
+}
+
+.flashcard-phonetic-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .flashcard-speak-btn {

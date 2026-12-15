@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="css/style.css?v=1.6.0" />
+  <link rel="stylesheet" href="css/style.css?v=1.6.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -145,10 +145,16 @@
             <div id="flashcard-front" class="flashcard-face">
               <div id="flashcard-status-tag" class="status-pill"></div>
               <div id="flashcard-word" class="flashcard-word"></div>
-              <div id="flashcard-phonetic" class="phonetic"></div>
-              <button id="flashcard-speak-btn" class="audio-btn flashcard-speak-btn" type="button" aria-label="Pronounce word">
-                🔊 Pronounce
-              </button>
+              <div class="flashcard-phonetic-row">
+                <span id="flashcard-phonetic" class="phonetic"></span>
+                <button id="flashcard-speak-btn" class="card-speak-btn" type="button" aria-label="Pronounce word" title="Pronounce">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                  </svg>
+                </button>
+              </div>
               <div class="flashcard-hint">Tap card to reveal</div>
             </div>
 
@@ -157,11 +163,17 @@
               <div class="flashcard-back-header">
                 <div>
                   <div id="flashcard-back-word" class="flashcard-back-word"></div>
-                  <div id="flashcard-back-phonetic" class="phonetic"></div>
+                  <div class="detail-meta-row">
+                    <span id="flashcard-back-phonetic" class="phonetic"></span>
+                    <button id="flashcard-back-speak-btn" class="card-speak-btn" type="button" aria-label="Pronounce word" title="Pronounce">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <button id="flashcard-back-speak-btn" class="audio-btn" type="button" aria-label="Pronounce word">
-                  🔊
-                </button>
               </div>
 
               <div id="flashcard-back-comment-wrap" class="flashcard-section hidden">
@@ -249,8 +261,12 @@
           <h2 id="detail-word-title"></h2>
           <div class="detail-meta-row">
             <span id="detail-phonetic" class="phonetic"></span>
-            <button id="detail-audio-btn" class="audio-btn" type="button" aria-label="Pronounce word">
-              🔊 Pronounce
+            <button id="detail-audio-btn" class="card-speak-btn" type="button" aria-label="Pronounce word" title="Pronounce">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
             </button>
           </div>
         </div>
@@ -266,18 +282,14 @@
         <!-- Read View -->
         <div id="detail-read-view">
           <section id="detail-comment-section" class="detail-section comment-section">
-            <div class="section-header-row">
-              <h3>Comment · 备注</h3>
-              <button id="detail-comment-toggle-btn" class="text-action-btn" type="button">Add Comment</button>
-            </div>
-            <p id="detail-comment-text" class="comment-text"></p>
-            <form id="detail-comment-form" class="comment-form hidden">
-              <textarea id="detail-comment-input" rows="3" placeholder="Add your own comment, example, or memory hook…"></textarea>
-              <div class="comment-form-actions">
-                <button id="detail-comment-cancel-btn" class="secondary-btn small-btn" type="button">Cancel</button>
-                <button type="submit" class="primary-btn small-btn">Save Comment</button>
-              </div>
-            </form>
+            <h3>Comment · 备注</h3>
+            <textarea
+              id="detail-comment-input"
+              class="inline-comment-input"
+              rows="2"
+              placeholder="Tap to add a comment… (Enter to save)"
+              aria-label="Customized comment"
+            ></textarea>
           </section>
 
           <section class="detail-section">
@@ -445,6 +457,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=1.6.0"></script>
+  <script type="module" src="js/app.js?v=1.6.1"></script>
 </body>
 </html>
