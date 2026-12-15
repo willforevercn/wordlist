@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wordlog-shell-v19';
+const CACHE_NAME = 'wordlog-shell-v20';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const APP_SHELL_ASSETS = [
   './js/version.js',
   './js/dictionary/index.js',
   './js/dictionary/types.js',
+  './js/dictionary/providers/ecdictFreeDictionary.js',
   './js/dictionary/providers/freeDictionaryMyMemory.js',
   './js/dictionary/providers/customEndpoint.js',
   './js/sync/index.js',

@@ -1,6 +1,15 @@
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.7.0';
 
 export const VERSION_LOG = [
+  {
+    version: '1.7.0',
+    date: '2026-12-15',
+    changes: [
+      'Upgraded default Chinese dictionary to static A-Z sharded ECDICT (55,180+ common words, dictionary-grade Chinese definitions, offline-capable, with MyMemory fallback for rare words).',
+      'Added offline English fallback definitions from ECDICT when Free Dictionary API is unavailable.',
+      'Replaced Re-lookup with a Done button in the Word Detail sheet.',
+    ],
+  },
   {
     version: '1.6.1',
     date: '2026-12-15',

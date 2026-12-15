@@ -144,7 +144,7 @@ const els = {
   detailCommentSection: document.getElementById('detail-comment-section'),
   detailCommentInput: document.getElementById('detail-comment-input'),
   detailProviderCaption: document.getElementById('detail-provider-caption'),
-  detailRelookupBtn: document.getElementById('detail-relookup-btn'),
+  detailDoneBtn: document.getElementById('detail-done-btn'),
   detailEditBtn: document.getElementById('detail-edit-btn'),
   detailDeleteBtn: document.getElementById('detail-delete-btn'),
 
@@ -913,38 +913,6 @@ function handleSaveEdit(event) {
   showToast('Saved changes');
 }
 
-async function handleRelookup() {
-  const entry = wordStorage.findById(state.activeWordId);
-  if (!entry) return;
-
-  els.detailRelookupBtn.disabled = true;
-  els.detailRelookupBtn.textContent = 'Looking up…';
-
-  try {
-    const result = await dictionaryService.lookup(entry.word);
-    wordStorage.update(entry.id, {
-      phonetic: result.phonetic || entry.phonetic,
-      audioUrl: result.audioUrl || entry.audioUrl,
-      englishDefinitions:
-        result.englishDefinitions.length > 0 ? result.englishDefinitions : entry.englishDefinitions,
-      chineseTranslation: result.chineseTranslation || entry.chineseTranslation,
-      chineseDefinitions:
-        result.chineseDefinitions.length > 0 ? result.chineseDefinitions : entry.chineseDefinitions,
-      provider: result.provider,
-    });
-    syncService.schedulePush();
-    renderList();
-    openDetailSheet(entry.id);
-    showToast(result.warnings?.length ? result.warnings[0] : 'Definition updated');
-  } catch (err) {
-    showToast('Re-lookup failed');
-    console.error(err);
-  } finally {
-    els.detailRelookupBtn.disabled = false;
-    els.detailRelookupBtn.textContent = 'Re-lookup';
-  }
-}
-
 function handleDeleteWord() {
   const entry = wordStorage.findById(state.activeWordId);
   if (!entry) return;
@@ -1331,7 +1299,7 @@ els.detailCommentInput.addEventListener('keydown', (e) => {
     }
   }
 });
-els.detailRelookupBtn.addEventListener('click', handleRelookup);
+els.detailDoneBtn.addEventListener('click', () => closeDetailSheet());
 els.detailEditBtn.addEventListener('click', openEditMode);
 els.detailDeleteBtn.addEventListener('click', handleDeleteWord);
 els.editCancelBtn.addEventListener('click', () => {
