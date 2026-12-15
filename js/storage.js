@@ -71,10 +71,12 @@ export const wordStorage = {
       englishDefinitions: Array.isArray(lookupResult.englishDefinitions)
         ? lookupResult.englishDefinitions
         : [],
+      englishSource: lookupResult.englishSource || '',
       chineseTranslation: lookupResult.chineseTranslation || '',
       chineseDefinitions: Array.isArray(lookupResult.chineseDefinitions)
         ? lookupResult.chineseDefinitions
         : [],
+      chineseSource: lookupResult.chineseSource || '',
       notes: lookupResult.notes || '',
       provider: lookupResult.provider || 'manual',
       mastered: Boolean(lookupResult.mastered),
@@ -200,8 +202,10 @@ export const wordStorage = {
         phonetic: String(item.phonetic || ''),
         audioUrl: String(item.audioUrl || ''),
         englishDefinitions: Array.isArray(item.englishDefinitions) ? item.englishDefinitions : [],
+        englishSource: String(item.englishSource || ''),
         chineseTranslation: String(item.chineseTranslation || ''),
         chineseDefinitions: Array.isArray(item.chineseDefinitions) ? item.chineseDefinitions : [],
+        chineseSource: String(item.chineseSource || ''),
         notes: String(item.notes || ''),
         provider: String(item.provider || 'imported'),
         mastered: Boolean(item.mastered),

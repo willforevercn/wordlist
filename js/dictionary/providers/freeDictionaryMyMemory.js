@@ -71,8 +71,10 @@ export class FreeDictionaryMyMemoryProvider extends DictionaryProvider {
       phonetic,
       audioUrl,
       englishDefinitions,
+      englishSource: englishDefinitions.length > 0 ? 'Free Dictionary' : '',
       chineseTranslation,
       chineseDefinitions,
+      chineseSource: chineseTranslation || chineseDefinitions.length > 0 ? 'MyMemory' : '',
       warnings,
     });
   }

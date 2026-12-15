@@ -140,22 +140,14 @@ const els = {
   detailReadView: document.getElementById('detail-read-view'),
   detailZhMain: document.getElementById('detail-zh-main'),
   detailZhDefs: document.getElementById('detail-zh-defs'),
+  detailZhSource: document.getElementById('detail-zh-source'),
   detailEnDefs: document.getElementById('detail-en-defs'),
+  detailEnSource: document.getElementById('detail-en-source'),
   detailCommentSection: document.getElementById('detail-comment-section'),
   detailCommentInput: document.getElementById('detail-comment-input'),
-  detailProviderCaption: document.getElementById('detail-provider-caption'),
+  detailRelookupBtn: document.getElementById('detail-relookup-btn'),
   detailDoneBtn: document.getElementById('detail-done-btn'),
-  detailEditBtn: document.getElementById('detail-edit-btn'),
   detailDeleteBtn: document.getElementById('detail-delete-btn'),
-
-  // Edit Form
-  detailEditForm: document.getElementById('detail-edit-form'),
-  editPhonetic: document.getElementById('edit-phonetic'),
-  editZhMain: document.getElementById('edit-zh-main'),
-  editZhDefs: document.getElementById('edit-zh-defs'),
-  editEnDefs: document.getElementById('edit-en-defs'),
-  editNotes: document.getElementById('edit-notes'),
-  editCancelBtn: document.getElementById('edit-cancel-btn'),
 
   // Settings Sheet
   syncHeaderBtn: document.getElementById('sync-header-btn'),
@@ -808,12 +800,26 @@ function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
   els.detailAudioBtn.dataset.wordId = entry.id;
 
   // Chinese section
-  els.detailZhMain.textContent = entry.chineseTranslation || '暂无中文释义 (Tap Edit to add)';
+  const zhSourceLabel =
+    entry.chineseSource ||
+    (entry.provider === 'ecdict-free-dict'
+      ? 'ECDICT'
+      : entry.provider === 'free-dict-mymemory'
+        ? 'MyMemory'
+        : entry.provider || '');
+  els.detailZhSource.textContent = zhSourceLabel ? `Source: ${zhSourceLabel}` : '';
+  els.detailZhMain.textContent = entry.chineseTranslation || '暂无中文释义';
   els.detailZhDefs.innerHTML = (entry.chineseDefinitions || [])
     .map((d) => `<li>${escapeHtml(d)}</li>`)
     .join('');
 
   // English section
+  const enSourceLabel =
+    entry.englishSource ||
+    (entry.provider === 'ecdict-free-dict' || entry.provider === 'free-dict-mymemory'
+      ? 'Free Dictionary'
+      : entry.provider || '');
+  els.detailEnSource.textContent = enSourceLabel ? `Source: ${enSourceLabel}` : '';
   if (entry.englishDefinitions && entry.englishDefinitions.length > 0) {
     els.detailEnDefs.innerHTML = entry.englishDefinitions
       .map(
@@ -827,7 +833,7 @@ function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
       )
       .join('');
   } else {
-    els.detailEnDefs.innerHTML = '<li>No English explanation yet. Tap Edit or Re-lookup.</li>';
+    els.detailEnDefs.innerHTML = '<li>No English explanation yet. Tap Refresh to look up.</li>';
   }
 
   // Customized Comment — always directly editable on tap/focus
@@ -836,11 +842,7 @@ function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
     ? 'Add a comment… (Enter to finish & add next word)'
     : 'Tap to add a comment… (Enter to save)';
 
-  els.detailProviderCaption.textContent = `Source: ${entry.provider || 'manual'}`;
-
-  // Show read view, hide edit form
   els.detailReadView.classList.remove('hidden');
-  els.detailEditForm.classList.add('hidden');
   els.detailBackdrop.classList.remove('hidden');
 
   if (autoFocusComment) {
@@ -862,55 +864,39 @@ function closeDetailSheet({ focusNewWord = false } = {}) {
   }
 }
 
-function openEditMode() {
+async function handleRelookup() {
   const entry = wordStorage.findById(state.activeWordId);
-  if (!entry) return;
+  if (!entry || els.detailRelookupBtn.disabled) return;
 
-  els.editPhonetic.value = entry.phonetic || '';
-  els.editZhMain.value = entry.chineseTranslation || '';
-  els.editZhDefs.value = (entry.chineseDefinitions || []).join('\n');
-  els.editEnDefs.value = (entry.englishDefinitions || [])
-    .map((d) => (d.partOfSpeech ? `${d.partOfSpeech}: ${d.definition}` : d.definition))
-    .join('\n');
-  els.editNotes.value = entry.notes || '';
+  saveInlineComment({ showSavedToast: false });
+  els.detailRelookupBtn.disabled = true;
+  els.detailRelookupBtn.classList.add('spinning');
 
-  els.detailReadView.classList.add('hidden');
-  els.detailEditForm.classList.remove('hidden');
-}
-
-function handleSaveEdit(event) {
-  event.preventDefault();
-  if (!state.activeWordId) return;
-
-  const zhDefs = els.editZhDefs.value
-    .split('\n')
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const enDefs = els.editEnDefs.value
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const match = line.match(/^([a-zA-Z. ]{1,18}):\s*(.+)$/);
-      if (match) {
-        return { partOfSpeech: match[1].trim(), definition: match[2].trim(), example: '' };
-      }
-      return { partOfSpeech: '', definition: line, example: '' };
+  try {
+    const result = await dictionaryService.lookup(entry.word);
+    wordStorage.update(entry.id, {
+      phonetic: result.phonetic || entry.phonetic,
+      audioUrl: result.audioUrl || entry.audioUrl,
+      englishDefinitions:
+        result.englishDefinitions.length > 0 ? result.englishDefinitions : entry.englishDefinitions,
+      englishSource: result.englishSource || entry.englishSource,
+      chineseTranslation: result.chineseTranslation || entry.chineseTranslation,
+      chineseDefinitions:
+        result.chineseDefinitions.length > 0 ? result.chineseDefinitions : entry.chineseDefinitions,
+      chineseSource: result.chineseSource || entry.chineseSource,
+      provider: result.provider,
     });
-
-  wordStorage.update(state.activeWordId, {
-    phonetic: els.editPhonetic.value.trim(),
-    chineseTranslation: els.editZhMain.value.trim(),
-    chineseDefinitions: zhDefs,
-    englishDefinitions: enDefs,
-    notes: els.editNotes.value.trim(),
-  });
-  syncService.schedulePush();
-
-  renderList();
-  openDetailSheet(state.activeWordId);
-  showToast('Saved changes');
+    syncService.schedulePush();
+    renderList();
+    openDetailSheet(entry.id);
+    showToast(result.warnings?.length ? result.warnings[0] : 'Definition refreshed');
+  } catch (err) {
+    showToast('Refresh failed');
+    console.error(err);
+  } finally {
+    els.detailRelookupBtn.disabled = false;
+    els.detailRelookupBtn.classList.remove('spinning');
+  }
 }
 
 function handleDeleteWord() {
@@ -1299,14 +1285,9 @@ els.detailCommentInput.addEventListener('keydown', (e) => {
     }
   }
 });
+els.detailRelookupBtn.addEventListener('click', handleRelookup);
 els.detailDoneBtn.addEventListener('click', () => closeDetailSheet());
-els.detailEditBtn.addEventListener('click', openEditMode);
 els.detailDeleteBtn.addEventListener('click', handleDeleteWord);
-els.editCancelBtn.addEventListener('click', () => {
-  els.detailEditForm.classList.add('hidden');
-  els.detailReadView.classList.remove('hidden');
-});
-els.detailEditForm.addEventListener('submit', handleSaveEdit);
 
 // Settings & Cloud Sync Sheet events
 els.syncHeaderBtn.addEventListener('click', () => {

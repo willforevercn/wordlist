@@ -1,6 +1,15 @@
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '1.7.1';
 
 export const VERSION_LOG = [
+  {
+    version: '1.7.1',
+    date: '2026-12-15',
+    changes: [
+      'Removed the separate Edit form in Word Detail (comments remain directly editable inline).',
+      'Added a circular Refresh icon button in the top-right corner of Word Detail to re-lookup definitions with the active dictionary.',
+      'Displayed individual Source labels (e.g. ECDICT, Free Dictionary, MyMemory) on both Chinese and English explanation sections.',
+    ],
+  },
   {
     version: '1.7.0',
     date: '2026-12-15',
