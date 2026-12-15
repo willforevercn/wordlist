@@ -940,6 +940,13 @@ a:hover {
   flex-wrap: wrap;
 }
 
+.sheet-actions .primary-btn {
+  flex: 1;
+  min-width: 96px;
+  height: 42px;
+  font-size: 15px;
+}
+
 .secondary-btn,
 .danger-btn {
   flex: 1;

@@ -1,7 +1,8 @@
+import { EcdictFreeDictionaryProvider } from './providers/ecdictFreeDictionary.js';
 import { FreeDictionaryMyMemoryProvider } from './providers/freeDictionaryMyMemory.js';
 import { CustomEndpointProvider } from './providers/customEndpoint.js';
 
-const PROVIDER_PREF_KEY = 'wordlist_active_provider_v1';
+const PROVIDER_PREF_KEY = 'wordlist_active_provider_v2';
 const CUSTOM_URL_KEY = 'wordlist_custom_endpoint_v1';
 
 /**
@@ -78,9 +79,11 @@ export class DictionaryService {
 
 // Instantiate default service with built-in providers
 export const dictionaryService = new DictionaryService();
+export const ecdictFreeDictProvider = new EcdictFreeDictionaryProvider();
 export const freeDictProvider = new FreeDictionaryMyMemoryProvider();
 export const customEndpointProvider = new CustomEndpointProvider();
 
+dictionaryService.register(ecdictFreeDictProvider);
 dictionaryService.register(freeDictProvider);
 dictionaryService.register(customEndpointProvider);
 
