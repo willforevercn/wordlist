@@ -2,6 +2,11 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.6.1 — 2026-12-15
+- Moved the pronounce speaker button right next to the phonetic on main list cards, and unified the same circular SVG speaker icon across the Word Detail and Flashcard Review screens.
+- Unified the first Chinese explanation line with the rest of the Chinese definition lines (normal size and text color).
+- Replaced the Add/Edit Comment toggle with a directly editable inline comment box; adding a new word now auto-focuses Comment, and pressing **Enter** saves the comment, closes the detail sheet, and focuses the new-word input for rapid entry.
+
 ## v1.6.0 — 2026-12-14
 - Added a native iOS-style **Bottom Tab Bar** (`Words` | `Review`), separating vocabulary browsing (`By Date` / `By A–Z` + sort + search) from focused Flashcard Review with zero header layout jump.
 

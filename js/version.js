@@ -1,6 +1,15 @@
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.6.1';
 
 export const VERSION_LOG = [
+  {
+    version: '1.6.1',
+    date: '2026-12-15',
+    changes: [
+      'Moved the pronounce button right next to the phonetic on word cards, and unified the same speaker icon across Detail and Review screens.',
+      'Matched the first Chinese definition line style to the rest of the Chinese explanations.',
+      'Made the Comment box directly editable on click/tap without Add/Edit buttons; adding a new word auto-focuses Comment, and pressing Enter saves, closes the sheet, and focuses the new-word input.',
+    ],
+  },
   {
     version: '1.6.0',
     date: '2026-12-14',

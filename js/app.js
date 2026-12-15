@@ -53,6 +53,7 @@ const state = {
   searchQuery: '',
   hideMastered: false,
   activeWordId: null,
+  newWordCommentFlow: false,
   isLookingUp: false,
 
   // Flashcard Review state
@@ -141,11 +142,7 @@ const els = {
   detailZhDefs: document.getElementById('detail-zh-defs'),
   detailEnDefs: document.getElementById('detail-en-defs'),
   detailCommentSection: document.getElementById('detail-comment-section'),
-  detailCommentToggleBtn: document.getElementById('detail-comment-toggle-btn'),
-  detailCommentText: document.getElementById('detail-comment-text'),
-  detailCommentForm: document.getElementById('detail-comment-form'),
   detailCommentInput: document.getElementById('detail-comment-input'),
-  detailCommentCancelBtn: document.getElementById('detail-comment-cancel-btn'),
   detailProviderCaption: document.getElementById('detail-provider-caption'),
   detailRelookupBtn: document.getElementById('detail-relookup-btn'),
   detailEditBtn: document.getElementById('detail-edit-btn'),
@@ -454,9 +451,6 @@ function renderList() {
                   <span class="word-text">${escapeHtml(w.word)}</span>
                   ${w.mastered ? '<span class="mastered-badge" title="Mastered" aria-label="Mastered">✓</span>' : ''}
                   ${w.phonetic ? `<span class="phonetic">${escapeHtml(w.phonetic)}</span>` : ''}
-                </div>
-                <div class="word-card-right">
-                  <span class="word-time">${escapeHtml(timeText)}</span>
                   <button
                     type="button"
                     class="card-speak-btn"
@@ -471,6 +465,7 @@ function renderList() {
                     </svg>
                   </button>
                 </div>
+                <span class="word-time">${escapeHtml(timeText)}</span>
               </div>
               ${commentLine}
             </div>
@@ -746,7 +741,7 @@ async function handleAddWord(event) {
     } else {
       showToast(`Added "${saved.word}"`);
     }
-    openDetailSheet(saved.id);
+    openDetailSheet(saved.id, { autoFocusComment: true });
   } catch (err) {
     // Still allow saving offline/on unexpected error so user doesn't lose the word
     const saved = wordStorage.add({
@@ -757,7 +752,7 @@ async function handleAddWord(event) {
     els.newWordInput.value = '';
     renderList();
     showToast(`Saved "${saved.word}" (lookup failed — tap Edit to add meanings)`, 3500);
-    openDetailSheet(saved.id);
+    openDetailSheet(saved.id, { autoFocusComment: true });
     console.error(err);
   } finally {
     state.isLookingUp = false;
@@ -767,11 +762,30 @@ async function handleAddWord(event) {
 }
 
 /* Word Detail & Edit Sheet */
-function openDetailSheet(wordId) {
+function saveInlineComment({ showSavedToast = false } = {}) {
+  if (!state.activeWordId) return false;
+  const entry = wordStorage.findById(state.activeWordId);
+  if (!entry) return false;
+
+  const nextComment = els.detailCommentInput.value.trim();
+  const prevComment = (entry.notes || '').trim();
+  if (nextComment === prevComment) return false;
+
+  wordStorage.update(state.activeWordId, { notes: nextComment });
+  syncService.schedulePush();
+  renderList();
+  if (showSavedToast) {
+    showToast(nextComment ? 'Comment saved' : 'Comment cleared');
+  }
+  return true;
+}
+
+function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
   const entry = wordStorage.findById(wordId);
   if (!entry) return;
 
   state.activeWordId = entry.id;
+  state.newWordCommentFlow = Boolean(autoFocusComment);
   els.detailWordTitle.textContent = entry.word;
   els.detailPhonetic.textContent = entry.phonetic || '';
   els.detailTimestamp.textContent = `Added ${formatFullDateTime(entry.createdAt)}`;
@@ -816,17 +830,11 @@ function openDetailSheet(wordId) {
     els.detailEnDefs.innerHTML = '<li>No English explanation yet. Tap Edit or Re-lookup.</li>';
   }
 
-  // Customized Comment section (always visible for quick commenting)
-  const hasComment = Boolean(entry.notes && entry.notes.trim());
-  els.detailCommentText.textContent = hasComment
-    ? entry.notes.trim()
-    : 'No comment yet. Tap Add Comment to write your own note.';
-  els.detailCommentText.classList.toggle('empty', !hasComment);
-  els.detailCommentText.classList.remove('hidden');
-  els.detailCommentToggleBtn.textContent = hasComment ? 'Edit Comment' : 'Add Comment';
-  els.detailCommentToggleBtn.classList.remove('hidden');
-  els.detailCommentForm.classList.add('hidden');
+  // Customized Comment — always directly editable on tap/focus
   els.detailCommentInput.value = entry.notes || '';
+  els.detailCommentInput.placeholder = state.newWordCommentFlow
+    ? 'Add a comment… (Enter to finish & add next word)'
+    : 'Tap to add a comment… (Enter to save)';
 
   els.detailProviderCaption.textContent = `Source: ${entry.provider || 'manual'}`;
 
@@ -834,11 +842,24 @@ function openDetailSheet(wordId) {
   els.detailReadView.classList.remove('hidden');
   els.detailEditForm.classList.add('hidden');
   els.detailBackdrop.classList.remove('hidden');
+
+  if (autoFocusComment) {
+    requestAnimationFrame(() => {
+      els.detailCommentInput.focus();
+    });
+  }
 }
 
-function closeDetailSheet() {
+function closeDetailSheet({ focusNewWord = false } = {}) {
+  saveInlineComment({ showSavedToast: false });
   els.detailBackdrop.classList.add('hidden');
   state.activeWordId = null;
+  state.newWordCommentFlow = false;
+  if (focusNewWord) {
+    requestAnimationFrame(() => {
+      els.newWordInput.focus();
+    });
+  }
 }
 
 function openEditMode() {
@@ -1290,31 +1311,25 @@ els.detailMasteredBtn.addEventListener('click', () => {
   showToast(nextMastered ? `Marked "${entry.word}" as Mastered` : `Moved "${entry.word}" back to Learning`);
 });
 
-els.detailCommentToggleBtn.addEventListener('click', () => {
-  const entry = wordStorage.findById(state.activeWordId);
-  if (!entry) return;
-  els.detailCommentInput.value = entry.notes || '';
-  els.detailCommentText.classList.add('hidden');
-  els.detailCommentToggleBtn.classList.add('hidden');
-  els.detailCommentForm.classList.remove('hidden');
-  els.detailCommentInput.focus();
+els.detailCommentInput.addEventListener('blur', () => {
+  saveInlineComment({ showSavedToast: false });
 });
 
-els.detailCommentCancelBtn.addEventListener('click', () => {
-  els.detailCommentForm.classList.add('hidden');
-  els.detailCommentText.classList.remove('hidden');
-  els.detailCommentToggleBtn.classList.remove('hidden');
-});
-
-els.detailCommentForm.addEventListener('submit', (e) => {
+els.detailCommentInput.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
   e.preventDefault();
-  if (!state.activeWordId) return;
-  const nextComment = els.detailCommentInput.value.trim();
-  wordStorage.update(state.activeWordId, { notes: nextComment });
-  syncService.schedulePush();
-  renderList();
-  openDetailSheet(state.activeWordId);
-  showToast(nextComment ? 'Comment saved' : 'Comment cleared');
+  if (state.newWordCommentFlow) {
+    const saved = saveInlineComment({ showSavedToast: false });
+    if (saved) showToast('Comment saved');
+    closeDetailSheet({ focusNewWord: true });
+  } else {
+    const saved = saveInlineComment({ showSavedToast: true });
+    if (!saved) {
+      els.detailCommentInput.blur();
+    } else {
+      els.detailCommentInput.blur();
+    }
+  }
 });
 els.detailRelookupBtn.addEventListener('click', handleRelookup);
 els.detailEditBtn.addEventListener('click', openEditMode);
