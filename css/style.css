@@ -718,6 +718,23 @@ a:hover {
   border-bottom: 1px solid var(--border);
 }
 
+.sheet-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.icon-btn.spinning svg {
+  animation: spin 0.75s linear infinite;
+}
+
+.source-tag {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
 .sheet-header h2 {
   margin: 0;
   font-size: 24px;

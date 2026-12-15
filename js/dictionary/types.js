@@ -53,8 +53,10 @@ export class DictionaryProvider {
       phonetic: String(data.phonetic || '').trim(),
       audioUrl: String(data.audioUrl || '').trim(),
       englishDefinitions,
+      englishSource: String(data.englishSource || '').trim(),
       chineseTranslation: String(data.chineseTranslation || '').trim(),
       chineseDefinitions,
+      chineseSource: String(data.chineseSource || '').trim(),
       provider: this.id,
       warnings: Array.isArray(data.warnings) ? data.warnings.filter(Boolean) : [],
     };

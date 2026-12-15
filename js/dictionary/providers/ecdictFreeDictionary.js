@@ -99,14 +99,19 @@ export class EcdictFreeDictionaryProvider extends DictionaryProvider {
 
     let chineseTranslation = zhLines[0] || '';
     let chineseDefinitions = zhLines.slice(1);
+    let chineseSource = chineseTranslation ? 'ECDICT' : '';
 
     // Parse English from Free Dictionary API, falling back to ECDICT English
     let phonetic = '';
     let audioUrl = '';
     let englishDefinitions = [];
+    let englishSource = '';
 
     if (englishRes.status === 'fulfilled') {
       ({ phonetic, audioUrl, englishDefinitions } = englishRes.value);
+      if (englishDefinitions.length > 0) {
+        englishSource = 'Free Dictionary';
+      }
     }
 
     if (!phonetic && ecdictPhonetic) {
@@ -115,19 +120,25 @@ export class EcdictFreeDictionaryProvider extends DictionaryProvider {
 
     if (englishDefinitions.length === 0 && ecdictDefRaw) {
       englishDefinitions = parseEcdictDefinitions(ecdictDefRaw);
+      if (englishDefinitions.length > 0) {
+        englishSource = 'ECDICT';
+      }
     }
 
     // Fallback to MyMemory only if word was not in static ECDICT
     if (!chineseTranslation) {
       try {
         chineseTranslation = await this.#translateFallback(word, options.signal);
+        if (chineseTranslation) {
+          chineseSource = 'MyMemory';
+        }
       } catch {
         warnings.push('Chinese lookup failed (word not in static dictionary and offline).');
       }
     }
 
     if (englishDefinitions.length === 0) {
-      warnings.push('No English dictionary entry found; you can edit it manually.');
+      warnings.push('No English dictionary entry found.');
     }
 
     return this.normalizeResult({
@@ -135,8 +146,10 @@ export class EcdictFreeDictionaryProvider extends DictionaryProvider {
       phonetic,
       audioUrl,
       englishDefinitions,
+      englishSource,
       chineseTranslation,
       chineseDefinitions,
+      chineseSource,
       warnings,
     });
   }

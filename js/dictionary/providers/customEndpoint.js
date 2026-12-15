@@ -45,8 +45,10 @@ export class CustomEndpointProvider extends DictionaryProvider {
       phonetic: payload.phonetic || '',
       audioUrl: payload.audioUrl || '',
       englishDefinitions: payload.englishDefinitions || [],
+      englishSource: payload.englishSource || 'Custom API',
       chineseTranslation: payload.chineseTranslation || '',
       chineseDefinitions: payload.chineseDefinitions || [],
+      chineseSource: payload.chineseSource || 'Custom API',
       warnings: payload.warnings || [],
     });
   }

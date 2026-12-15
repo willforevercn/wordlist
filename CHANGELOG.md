@@ -2,6 +2,11 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.7.1 — 2026-12-15
+- Removed the redundant **Edit** button/form from the Word Detail sheet (leaving clean **Done** and **Delete** buttons, with inline comment editing).
+- Restored re-lookup as a circular **Refresh** icon button in the top-right corner of the Word Detail header (spins while refreshing).
+- Added individual **Source** labels on both the Chinese (`ECDICT` / `MyMemory`) and English (`Free Dictionary` / `ECDICT`) explanation sections.
+
 ## v1.7.0 — 2026-12-15
 - Upgraded the default Chinese dictionary to a static A–Z sharded **ECDICT** dataset (`data/ecdict/a.json` – `z.json`, 55,180+ common words, MIT open-source) for fast, dictionary-grade, offline-capable Chinese definitions (with MyMemory fallback for rare words and ECDICT English fallback when offline).
 - Replaced the **Re-lookup** button in the Word Detail sheet with a **Done** button to save & close cleanly.
