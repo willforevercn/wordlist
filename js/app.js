@@ -144,6 +144,7 @@ const els = {
   detailEnDefs: document.getElementById('detail-en-defs'),
   detailEnSource: document.getElementById('detail-en-source'),
   detailCommentSection: document.getElementById('detail-comment-section'),
+  detailCommentSaveBtn: document.getElementById('detail-comment-save-btn'),
   detailCommentInput: document.getElementById('detail-comment-input'),
   detailRelookupBtn: document.getElementById('detail-relookup-btn'),
   detailDoneBtn: document.getElementById('detail-done-btn'),
@@ -754,6 +755,25 @@ async function handleAddWord(event) {
 }
 
 /* Word Detail & Edit Sheet */
+function isDesktopPointer() {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
+}
+
+function hasUnsavedComment() {
+  if (!state.activeWordId) return false;
+  const entry = wordStorage.findById(state.activeWordId);
+  if (!entry) return false;
+  return els.detailCommentInput.value.trim() !== (entry.notes || '').trim();
+}
+
+function updateCommentSaveButton() {
+  els.detailCommentSaveBtn.classList.toggle('hidden', !hasUnsavedComment());
+}
+
 function saveInlineComment({ showSavedToast = false } = {}) {
   if (!state.activeWordId) return false;
   const entry = wordStorage.findById(state.activeWordId);
@@ -761,11 +781,15 @@ function saveInlineComment({ showSavedToast = false } = {}) {
 
   const nextComment = els.detailCommentInput.value.trim();
   const prevComment = (entry.notes || '').trim();
-  if (nextComment === prevComment) return false;
+  if (nextComment === prevComment) {
+    updateCommentSaveButton();
+    return false;
+  }
 
   wordStorage.update(state.activeWordId, { notes: nextComment });
   syncService.schedulePush();
   renderList();
+  updateCommentSaveButton();
   if (showSavedToast) {
     showToast(nextComment ? 'Comment saved' : 'Comment cleared');
   }
@@ -836,25 +860,39 @@ function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
     els.detailEnDefs.innerHTML = '<li>No English explanation yet. Tap Refresh to look up.</li>';
   }
 
-  // Customized Comment — always directly editable on tap/focus
+  // Customized Comment — directly editable; shows Save button only when modified
   els.detailCommentInput.value = entry.notes || '';
   els.detailCommentInput.placeholder = state.newWordCommentFlow
     ? 'Add a comment… (Enter to finish & add next word)'
     : 'Tap to add a comment… (Enter to save)';
+  updateCommentSaveButton();
 
   els.detailReadView.classList.remove('hidden');
   els.detailBackdrop.classList.remove('hidden');
 
-  if (autoFocusComment) {
+  // Auto-focus comment box on desktop browsers (mouse/keyboard) or when just added a new word
+  if (autoFocusComment || isDesktopPointer()) {
     requestAnimationFrame(() => {
       els.detailCommentInput.focus();
+      const len = els.detailCommentInput.value.length;
+      try {
+        els.detailCommentInput.setSelectionRange(len, len);
+      } catch {
+        // Ignore on unsupported input types
+      }
     });
   }
 }
 
-function closeDetailSheet({ focusNewWord = false } = {}) {
-  saveInlineComment({ showSavedToast: false });
+function closeDetailSheet({ focusNewWord = false, skipConfirm = false } = {}) {
+  if (!skipConfirm && hasUnsavedComment()) {
+    const shouldSave = window.confirm('Save changes to your comment?\n\nOK = Save, Cancel = Discard');
+    if (shouldSave) {
+      saveInlineComment({ showSavedToast: true });
+    }
+  }
   els.detailBackdrop.classList.add('hidden');
+  els.detailCommentSaveBtn.classList.add('hidden');
   state.activeWordId = null;
   state.newWordCommentFlow = false;
   if (focusNewWord) {
@@ -1265,8 +1303,10 @@ els.detailMasteredBtn.addEventListener('click', () => {
   showToast(nextMastered ? `Marked "${entry.word}" as Mastered` : `Moved "${entry.word}" back to Learning`);
 });
 
-els.detailCommentInput.addEventListener('blur', () => {
-  saveInlineComment({ showSavedToast: false });
+els.detailCommentInput.addEventListener('input', updateCommentSaveButton);
+
+els.detailCommentSaveBtn.addEventListener('click', () => {
+  saveInlineComment({ showSavedToast: true });
 });
 
 els.detailCommentInput.addEventListener('keydown', (e) => {
@@ -1275,14 +1315,10 @@ els.detailCommentInput.addEventListener('keydown', (e) => {
   if (state.newWordCommentFlow) {
     const saved = saveInlineComment({ showSavedToast: false });
     if (saved) showToast('Comment saved');
-    closeDetailSheet({ focusNewWord: true });
+    closeDetailSheet({ focusNewWord: true, skipConfirm: true });
   } else {
-    const saved = saveInlineComment({ showSavedToast: true });
-    if (!saved) {
-      els.detailCommentInput.blur();
-    } else {
-      els.detailCommentInput.blur();
-    }
+    saveInlineComment({ showSavedToast: true });
+    els.detailCommentInput.blur();
   }
 });
 els.detailRelookupBtn.addEventListener('click', handleRelookup);
@@ -1401,3 +1437,13 @@ window.addEventListener('online', () => {
 window.addEventListener('offline', () => {
   renderSyncStatus();
 });
+
+// Gentle periodic background sync every 2 minutes while tab stays open & signed in
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  const status = syncService.getStatus();
+  if (status.signedIn && !status.syncing) {
+    syncService.syncNow().catch(() => {});
+  }
+}, 120_000);
