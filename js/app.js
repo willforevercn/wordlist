@@ -755,14 +755,6 @@ async function handleAddWord(event) {
 }
 
 /* Word Detail & Edit Sheet */
-function isDesktopPointer() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches
-  );
-}
-
 function hasUnsavedComment() {
   if (!state.activeWordId) return false;
   const entry = wordStorage.findById(state.activeWordId);
@@ -870,16 +862,9 @@ function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
   els.detailReadView.classList.remove('hidden');
   els.detailBackdrop.classList.remove('hidden');
 
-  // Auto-focus comment box on desktop browsers (mouse/keyboard) or when just added a new word
-  if (autoFocusComment || isDesktopPointer()) {
+  if (autoFocusComment) {
     requestAnimationFrame(() => {
       els.detailCommentInput.focus();
-      const len = els.detailCommentInput.value.length;
-      try {
-        els.detailCommentInput.setSelectionRange(len, len);
-      } catch {
-        // Ignore on unsupported input types
-      }
     });
   }
 }

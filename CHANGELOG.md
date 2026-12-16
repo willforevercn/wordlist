@@ -3,7 +3,6 @@
 All notable changes to **WordLog** are documented in this file.
 
 ## v1.7.2 — 2026-12-16
-- Automatically focuses the comment box (cursor at end) when opening Word Detail on desktop browsers (`hover: hover` + `pointer: fine`), while keeping mobile touch behavior unchanged.
 - Replaced silent auto-save on close/blur with a **Save / Discard confirmation** when closing with unsaved comment changes (plus an inline **Save** button when dirty) to prevent accidental overwrites.
 - Added gentle 2-minute periodic background sync while the tab is open and signed in.
 
