@@ -2,6 +2,10 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.7.2 — 2026-12-16
+- Replaced silent auto-save on close/blur with a **Save / Discard confirmation** when closing with unsaved comment changes (plus an inline **Save** button when dirty) to prevent accidental overwrites.
+- Added gentle 2-minute periodic background sync while the tab is open and signed in.
+
 ## v1.7.1 — 2026-12-15
 - Removed the redundant **Edit** button/form from the Word Detail sheet (leaving clean **Done** and **Delete** buttons, with inline comment editing).
 - Restored re-lookup as a circular **Refresh** icon button in the top-right corner of the Word Detail header (spins while refreshing).

@@ -1,6 +1,14 @@
-export const APP_VERSION = '1.7.1';
+export const APP_VERSION = '1.7.2';
 
 export const VERSION_LOG = [
+  {
+    version: '1.7.2',
+    date: '2026-12-16',
+    changes: [
+      'Replaced silent blur auto-save with an unsaved-comment confirmation prompt on close (plus an inline Save button when modified) to prevent accidental edits.',
+      'Added periodic background sync every 2 minutes while signed in and active.',
+    ],
+  },
   {
     version: '1.7.1',
     date: '2026-12-15',
