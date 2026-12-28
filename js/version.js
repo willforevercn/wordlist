@@ -1,6 +1,13 @@
-export const APP_VERSION = '1.8.2';
+export const APP_VERSION = '1.8.3';
 
 export const VERSION_LOG = [
+  {
+    version: '1.8.3',
+    date: '2026-12-28',
+    changes: [
+      'Fixed sticky positioning on the Words tab so the New Word input, sort, search, and filters stay pinned at the top while scrolling (with the WordLog title row scrolling away to save vertical space on mobile).',
+    ],
+  },
   {
     version: '1.8.2',
     date: '2026-12-28',
