@@ -2,6 +2,9 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.8.1 — 2026-12-28
+- **Multi-Line Comment Rendering in Word List**: Preserved explicit line breaks (`\n`) on main Word List cards, removed the 2-line truncation so full comments are visible, and aligned multi-line text cleanly beside the `💬` icon.
+
 ## v1.8.0 — 2026-12-27
 - **2-Stage Review Reveal**: Tapping a flashcard now reveals your **Comment · 备注** hint first, then full Chinese & English definitions on the second tap (jumps straight to definitions if no comment).
 - **Collapsed Examples in Review**: Added English example sentences collapsed by default (`Examples (N)`) on the Review card.

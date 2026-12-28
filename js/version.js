@@ -1,6 +1,13 @@
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '1.8.1';
 
 export const VERSION_LOG = [
+  {
+    version: '1.8.1',
+    date: '2026-12-28',
+    changes: [
+      'Preserved line breaks in Word List comment previews, expanded multi-line comments in full, and aligned wrapped lines neatly beside the 💬 icon.',
+    ],
+  },
   {
     version: '1.8.0',
     date: '2026-12-27',
