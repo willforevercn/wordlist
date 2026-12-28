@@ -464,7 +464,7 @@ function renderList() {
 
           const commentLine =
             w.notes && w.notes.trim()
-              ? `<div class="word-comment-preview">💬 ${escapeHtml(w.notes.trim())}</div>`
+              ? `<div class="word-comment-preview"><span class="word-comment-icon" aria-hidden="true">💬</span><span class="word-comment-text">${escapeHtml(w.notes.trim())}</span></div>`
               : '';
 
           return `
