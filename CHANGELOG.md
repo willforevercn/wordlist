@@ -2,6 +2,9 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.8.2 — 2026-12-28
+- **Cleaner Word List Comments**: Removed the `💬` speech bubble icon from comment previews on main Word List cards.
+
 ## v1.8.1 — 2026-12-28
 - **Multi-Line Comment Rendering in Word List**: Preserved explicit line breaks (`\n`) on main Word List cards, removed the 2-line truncation so full comments are visible, and aligned multi-line text cleanly beside the `💬` icon.
 

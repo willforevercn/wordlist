@@ -1,6 +1,13 @@
-export const APP_VERSION = '1.8.1';
+export const APP_VERSION = '1.8.2';
 
 export const VERSION_LOG = [
+  {
+    version: '1.8.2',
+    date: '2026-12-28',
+    changes: [
+      'Removed the 💬 speech bubble icon from Word List comment previews for a cleaner look.',
+    ],
+  },
   {
     version: '1.8.1',
     date: '2026-12-28',
