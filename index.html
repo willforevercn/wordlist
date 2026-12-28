@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="css/style.css?v=1.7.2" />
+  <link rel="stylesheet" href="css/style.css?v=1.8.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -95,9 +95,19 @@
               aria-label="Search saved words"
             />
           </div>
-          <button id="hide-mastered-btn" class="filter-chip hidden" type="button" aria-pressed="false" title="Hide mastered words">
-            Hide ✓
-          </button>
+        </div>
+
+        <div class="list-filters-bar">
+          <div class="mini-segmented" role="tablist" aria-label="Filter by mastery status">
+            <button id="status-filter-all" class="mini-seg active" type="button" data-status-filter="all">All</button>
+            <button id="status-filter-unmastered" class="mini-seg" type="button" data-status-filter="unmastered">Learning</button>
+            <button id="status-filter-mastered" class="mini-seg" type="button" data-status-filter="mastered">✓ Mastered</button>
+          </div>
+          <div class="mini-segmented" role="tablist" aria-label="Filter by category">
+            <button id="cat-filter-all" class="mini-seg active" type="button" data-cat-filter="all">All</button>
+            <button id="cat-filter-word" class="mini-seg" type="button" data-cat-filter="word">Words</button>
+            <button id="cat-filter-other" class="mini-seg" type="button" data-cat-filter="other">Others</button>
+          </div>
         </div>
       </div>
     </header>
@@ -140,9 +150,11 @@
         </div>
 
         <div id="review-card-stage" class="review-card-stage hidden">
-          <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flashcard. Tap to flip.">
-            <!-- Front -->
-            <div id="flashcard-front" class="flashcard-face">
+          <div id="flashcard" class="flashcard" role="button" tabindex="0" aria-label="Flashcard. Tap to reveal, swipe left for Still Learning, swipe right for Mastered.">
+            <div id="flashcard-swipe-stamp" class="swipe-stamp hidden" aria-hidden="true"></div>
+
+            <!-- Word Header (always visible) -->
+            <div id="flashcard-header" class="flashcard-face">
               <div id="flashcard-status-tag" class="status-pill"></div>
               <div id="flashcard-word" class="flashcard-word"></div>
               <div class="flashcard-phonetic-row">
@@ -155,32 +167,16 @@
                   </svg>
                 </button>
               </div>
-              <div class="flashcard-hint">Tap card to reveal</div>
             </div>
 
-            <!-- Back -->
-            <div id="flashcard-back" class="flashcard-face flashcard-back hidden">
-              <div class="flashcard-back-header">
-                <div>
-                  <div id="flashcard-back-word" class="flashcard-back-word"></div>
-                  <div class="detail-meta-row">
-                    <span id="flashcard-back-phonetic" class="phonetic"></span>
-                    <button id="flashcard-back-speak-btn" class="card-speak-btn" type="button" aria-label="Pronounce word" title="Pronounce">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <!-- Stage 1: Comment Hint -->
+            <div id="flashcard-stage-comment" class="flashcard-reveal-block hidden">
+              <h4>Comment · 备注</h4>
+              <p id="flashcard-back-comment" class="comment-text"></p>
+            </div>
 
-              <div id="flashcard-back-comment-wrap" class="flashcard-section hidden">
-                <h4>Comment · 备注</h4>
-                <p id="flashcard-back-comment" class="comment-text"></p>
-              </div>
-
+            <!-- Stage 2: Full Definitions + Collapsed Examples -->
+            <div id="flashcard-stage-defs" class="flashcard-reveal-block flashcard-defs-block hidden">
               <div class="flashcard-section">
                 <h4>中文释义</h4>
                 <p id="flashcard-back-zh" class="zh-main"></p>
@@ -191,7 +187,14 @@
                 <h4>English</h4>
                 <ul id="flashcard-back-en-defs" class="en-def-list"></ul>
               </div>
+
+              <details id="flashcard-examples" class="flashcard-examples hidden">
+                <summary id="flashcard-examples-summary">Examples</summary>
+                <ul id="flashcard-examples-list" class="flashcard-examples-list"></ul>
+              </details>
             </div>
+
+            <div id="flashcard-tap-hint" class="flashcard-hint">Tap card to reveal</div>
           </div>
 
           <div class="review-actions">
@@ -202,6 +205,7 @@
               ✓ Mastered
             </button>
           </div>
+          <div class="swipe-caption">← Swipe left: Still Learning · Swipe right: Mastered →</div>
         </div>
 
         <div id="review-complete" class="review-complete hidden">
@@ -285,7 +289,13 @@
       <div id="detail-body" class="sheet-body">
         <div class="detail-pill-row">
           <div id="detail-timestamp" class="timestamp-pill"></div>
-          <button id="detail-mastered-btn" class="status-toggle-btn" type="button"></button>
+          <div class="detail-pill-controls">
+            <div class="mini-segmented" role="tablist" aria-label="Word category">
+              <button id="detail-cat-word" class="mini-seg active" type="button" data-detail-cat="word">Word</button>
+              <button id="detail-cat-other" class="mini-seg" type="button" data-detail-cat="other">Other</button>
+            </div>
+            <button id="detail-mastered-btn" class="status-toggle-btn" type="button"></button>
+          </div>
         </div>
 
         <!-- Read View -->
@@ -299,7 +309,7 @@
               id="detail-comment-input"
               class="inline-comment-input"
               rows="2"
-              placeholder="Tap to add a comment… (Enter to save)"
+              placeholder="Tap to add a comment… (Enter = new line, ⌘/Ctrl+Enter to save)"
               aria-label="Customized comment"
             ></textarea>
           </section>
@@ -444,6 +454,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=1.7.2"></script>
+  <script type="module" src="js/app.js?v=1.8.0"></script>
 </body>
 </html>

@@ -22,6 +22,25 @@ function saveRaw(entries) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 }
 
+/**
+ * Infers default category: single word -> 'word', multi-word phrase/other -> 'other'.
+ */
+export function inferCategory(word) {
+  const trimmed = String(word || '').trim();
+  return /\s/.test(trimmed) ? 'other' : 'word';
+}
+
+/**
+ * Returns the category of a word entry ('word' | 'other'), with backward-compatible inference.
+ */
+export function getWordCategory(entry) {
+  if (!entry) return 'word';
+  if (entry.category === 'word' || entry.category === 'other') {
+    return entry.category;
+  }
+  return inferCategory(entry.word);
+}
+
 export const wordStorage = {
   /**
    * Returns all active (non-deleted) words.
@@ -79,6 +98,10 @@ export const wordStorage = {
       chineseSource: lookupResult.chineseSource || '',
       notes: lookupResult.notes || '',
       provider: lookupResult.provider || 'manual',
+      category:
+        lookupResult.category === 'word' || lookupResult.category === 'other'
+          ? lookupResult.category
+          : inferCategory(word),
       mastered: Boolean(lookupResult.mastered),
       masteredAt: lookupResult.masteredAt || null,
       reviewCount: Number(lookupResult.reviewCount) || 0,
@@ -164,6 +187,11 @@ export const wordStorage = {
     });
   },
 
+  setCategory(id, category) {
+    if (category !== 'word' && category !== 'other') return null;
+    return this.update(id, { category });
+  },
+
   exportJson() {
     return JSON.stringify(
       {
@@ -208,6 +236,10 @@ export const wordStorage = {
         chineseSource: String(item.chineseSource || ''),
         notes: String(item.notes || ''),
         provider: String(item.provider || 'imported'),
+        category:
+          item.category === 'word' || item.category === 'other'
+            ? item.category
+            : inferCategory(word),
         mastered: Boolean(item.mastered),
         masteredAt: item.masteredAt || null,
         reviewCount: Number(item.reviewCount) || 0,
