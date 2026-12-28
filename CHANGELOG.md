@@ -2,6 +2,9 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.8.3 — 2026-12-28
+- **Sticky Input & Filters on Scroll**: Replaced `overflow-x: hidden` with `overflow-x: clip` and pinned the `#words-controls` bar (New Word input, sort, search, and Mastered/Category filters) to the top while scrolling, letting the `WordLog` title row scroll away to maximize mobile list space.
+
 ## v1.8.2 — 2026-12-28
 - **Cleaner Word List Comments**: Removed the `💬` speech bubble icon from comment previews on main Word List cards.
 
