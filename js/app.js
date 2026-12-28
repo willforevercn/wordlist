@@ -10,6 +10,7 @@ import {
   formatTimeOnly,
   formatFullDateTime,
   getWordStatus,
+  getWordCategory,
   isToday,
   isWithinLastDays,
 } from './storage.js';
@@ -51,7 +52,8 @@ const state = {
   dateDir: 'desc',    // 'desc' (newest) | 'asc' (oldest)
   alphaDir: 'asc',    // 'asc' (A-Z) | 'desc' (Z-A)
   searchQuery: '',
-  hideMastered: false,
+  statusFilter: 'all',    // 'all' | 'unmastered' | 'mastered'
+  categoryFilter: 'all',  // 'all' | 'word' | 'other'
   activeWordId: null,
   newWordCommentFlow: false,
   isLookingUp: false,
@@ -63,7 +65,7 @@ const state = {
   reviewSize: initialReviewPrefs.activeSize,
   reviewQueue: [],
   reviewIndex: 0,
-  reviewFlipped: false,
+  reviewStage: 0, // 0 = word only, 1 = comment hint, 2 = full definitions
   reviewMasteredCount: 0,
   reviewLearningCount: 0,
   reviewComplete: false,
@@ -83,7 +85,12 @@ const els = {
   sortDirBtn: document.getElementById('sort-dir-btn'),
   listSearchRow: document.getElementById('list-search-row'),
   searchInput: document.getElementById('search-input'),
-  hideMasteredBtn: document.getElementById('hide-mastered-btn'),
+  statusFilterAll: document.getElementById('status-filter-all'),
+  statusFilterUnmastered: document.getElementById('status-filter-unmastered'),
+  statusFilterMastered: document.getElementById('status-filter-mastered'),
+  catFilterAll: document.getElementById('cat-filter-all'),
+  catFilterWord: document.getElementById('cat-filter-word'),
+  catFilterOther: document.getElementById('cat-filter-other'),
   wordList: document.getElementById('word-list'),
   alphaRail: document.getElementById('alpha-rail'),
   emptyState: document.getElementById('empty-state'),
@@ -106,20 +113,21 @@ const els = {
   reviewProgressBar: document.getElementById('review-progress-bar'),
   reviewCardStage: document.getElementById('review-card-stage'),
   flashcard: document.getElementById('flashcard'),
-  flashcardFront: document.getElementById('flashcard-front'),
-  flashcardBack: document.getElementById('flashcard-back'),
+  flashcardSwipeStamp: document.getElementById('flashcard-swipe-stamp'),
   flashcardStatusTag: document.getElementById('flashcard-status-tag'),
   flashcardWord: document.getElementById('flashcard-word'),
   flashcardPhonetic: document.getElementById('flashcard-phonetic'),
   flashcardSpeakBtn: document.getElementById('flashcard-speak-btn'),
-  flashcardBackWord: document.getElementById('flashcard-back-word'),
-  flashcardBackPhonetic: document.getElementById('flashcard-back-phonetic'),
-  flashcardBackSpeakBtn: document.getElementById('flashcard-back-speak-btn'),
-  flashcardBackCommentWrap: document.getElementById('flashcard-back-comment-wrap'),
+  flashcardStageComment: document.getElementById('flashcard-stage-comment'),
   flashcardBackComment: document.getElementById('flashcard-back-comment'),
+  flashcardStageDefs: document.getElementById('flashcard-stage-defs'),
   flashcardBackZh: document.getElementById('flashcard-back-zh'),
   flashcardBackZhDefs: document.getElementById('flashcard-back-zh-defs'),
   flashcardBackEnDefs: document.getElementById('flashcard-back-en-defs'),
+  flashcardExamples: document.getElementById('flashcard-examples'),
+  flashcardExamplesSummary: document.getElementById('flashcard-examples-summary'),
+  flashcardExamplesList: document.getElementById('flashcard-examples-list'),
+  flashcardTapHint: document.getElementById('flashcard-tap-hint'),
   reviewLearningBtn: document.getElementById('review-learning-btn'),
   reviewMasteredBtn: document.getElementById('review-mastered-btn'),
   reviewComplete: document.getElementById('review-complete'),
@@ -136,6 +144,8 @@ const els = {
   detailAudioBtn: document.getElementById('detail-audio-btn'),
   detailCloseBtn: document.getElementById('detail-close-btn'),
   detailTimestamp: document.getElementById('detail-timestamp'),
+  detailCatWord: document.getElementById('detail-cat-word'),
+  detailCatOther: document.getElementById('detail-cat-other'),
   detailMasteredBtn: document.getElementById('detail-mastered-btn'),
   detailReadView: document.getElementById('detail-read-view'),
   detailZhMain: document.getElementById('detail-zh-main'),
@@ -355,8 +365,13 @@ function updateSortControls() {
 
 function filterWords(words, query) {
   let list = words;
-  if (state.hideMastered) {
+  if (state.statusFilter === 'mastered') {
+    list = list.filter((w) => w.mastered);
+  } else if (state.statusFilter === 'unmastered') {
     list = list.filter((w) => !w.mastered);
+  }
+  if (state.categoryFilter !== 'all') {
+    list = list.filter((w) => getWordCategory(w) === state.categoryFilter);
   }
   const q = query.trim().toLowerCase();
   if (!q) return list;
@@ -390,9 +405,18 @@ function renderList() {
   els.wordList.classList.remove('hidden');
 
   const masteredCount = allWords.filter((w) => w.mastered).length;
-  els.hideMasteredBtn.classList.toggle('hidden', masteredCount === 0);
-  els.hideMasteredBtn.classList.toggle('active', state.hideMastered);
-  els.hideMasteredBtn.setAttribute('aria-pressed', String(state.hideMastered));
+  const unmasteredCount = allWords.length - masteredCount;
+  els.statusFilterAll.textContent = `All (${allWords.length})`;
+  els.statusFilterUnmastered.textContent = `Learning (${unmasteredCount})`;
+  els.statusFilterMastered.textContent = `✓ Mastered (${masteredCount})`;
+
+  els.statusFilterAll.classList.toggle('active', state.statusFilter === 'all');
+  els.statusFilterUnmastered.classList.toggle('active', state.statusFilter === 'unmastered');
+  els.statusFilterMastered.classList.toggle('active', state.statusFilter === 'mastered');
+
+  els.catFilterAll.classList.toggle('active', state.categoryFilter === 'all');
+  els.catFilterWord.classList.toggle('active', state.categoryFilter === 'word');
+  els.catFilterOther.classList.toggle('active', state.categoryFilter === 'other');
 
   const filtered = filterWords(allWords, state.searchQuery);
 
@@ -405,9 +429,15 @@ function renderList() {
     if (allWords.length > 0 && state.searchQuery.trim()) {
       els.emptyTitle.textContent = 'No matching words';
       els.emptyDesc.textContent = `No saved words match "${state.searchQuery.trim()}".`;
-    } else if (allWords.length > 0 && state.hideMastered) {
+    } else if (allWords.length > 0 && state.statusFilter === 'mastered') {
+      els.emptyTitle.textContent = 'No mastered words yet';
+      els.emptyDesc.textContent = 'Mark words as ✓ Mastered in Review or Word Detail to see them here.';
+    } else if (allWords.length > 0 && state.statusFilter === 'unmastered') {
       els.emptyTitle.textContent = 'All words mastered!';
-      els.emptyDesc.textContent = 'Tap "Hide ✓" above to view your mastered words.';
+      els.emptyDesc.textContent = 'Switch to "All" or "✓ Mastered" to view your mastered words.';
+    } else if (allWords.length > 0 && state.categoryFilter !== 'all') {
+      els.emptyTitle.textContent = state.categoryFilter === 'other' ? 'No items in Others' : 'No items in Words';
+      els.emptyDesc.textContent = 'Switch category filter to "All" to see everything.';
     } else {
       els.emptyTitle.textContent = 'No words yet';
       els.emptyDesc.textContent =
@@ -443,6 +473,7 @@ function renderList() {
                 <div class="word-title-wrap">
                   <span class="word-text">${escapeHtml(w.word)}</span>
                   ${w.mastered ? '<span class="mastered-badge" title="Mastered" aria-label="Mastered">✓</span>' : ''}
+                  ${getWordCategory(w) === 'other' ? '<span class="cat-badge">Other</span>' : ''}
                   ${w.phonetic ? `<span class="phonetic">${escapeHtml(w.phonetic)}</span>` : ''}
                   <button
                     type="button"
@@ -541,7 +572,7 @@ function startReviewRound() {
 
   state.reviewQueue = shuffled.slice(0, limit).map((w) => w.id);
   state.reviewIndex = 0;
-  state.reviewFlipped = false;
+  state.reviewStage = 0;
   state.reviewMasteredCount = 0;
   state.reviewLearningCount = 0;
   state.reviewComplete = false;
@@ -639,21 +670,16 @@ function renderReviewView() {
       ? `Learning · Reviewed ${currentEntry.reviewCount}×`
       : 'New';
 
-  // Front face
+  // Word header (always visible)
   els.flashcardWord.textContent = currentEntry.word;
   els.flashcardPhonetic.textContent = currentEntry.phonetic || '';
 
-  // Back face
-  els.flashcardBackWord.textContent = currentEntry.word;
-  els.flashcardBackPhonetic.textContent = currentEntry.phonetic || '';
+  // Stage 1: Comment hint
+  const hasComment = Boolean(currentEntry.notes && currentEntry.notes.trim());
+  els.flashcardBackComment.textContent = hasComment ? currentEntry.notes.trim() : '';
+  els.flashcardStageComment.classList.toggle('hidden', !hasComment || state.reviewStage < 1);
 
-  if (currentEntry.notes && currentEntry.notes.trim()) {
-    els.flashcardBackCommentWrap.classList.remove('hidden');
-    els.flashcardBackComment.textContent = currentEntry.notes.trim();
-  } else {
-    els.flashcardBackCommentWrap.classList.add('hidden');
-  }
-
+  // Stage 2: Full Chinese + English + Collapsed Examples
   els.flashcardBackZh.textContent = currentEntry.chineseTranslation || '暂无中文释义';
   els.flashcardBackZhDefs.innerHTML = (currentEntry.chineseDefinitions || [])
     .map((d) => `<li>${escapeHtml(d)}</li>`)
@@ -675,8 +701,51 @@ function renderReviewView() {
     els.flashcardBackEnDefs.innerHTML = '<li>No English explanation yet.</li>';
   }
 
-  els.flashcardFront.classList.toggle('hidden', state.reviewFlipped);
-  els.flashcardBack.classList.toggle('hidden', !state.reviewFlipped);
+  // Collapsed examples toggle (#5)
+  const examples = (currentEntry.englishDefinitions || [])
+    .map((d) => (d.example || '').trim())
+    .filter(Boolean);
+  if (examples.length > 0) {
+    els.flashcardExamples.classList.remove('hidden');
+    els.flashcardExamplesSummary.textContent = `Examples (${examples.length})`;
+    els.flashcardExamplesList.innerHTML = examples
+      .map((ex) => `<li>“${escapeHtml(ex)}”</li>`)
+      .join('');
+  } else {
+    els.flashcardExamples.classList.add('hidden');
+    els.flashcardExamples.open = false;
+  }
+
+  els.flashcardStageDefs.classList.toggle('hidden', state.reviewStage < 2);
+
+  if (state.reviewStage === 0) {
+    els.flashcardTapHint.textContent = hasComment
+      ? 'Tap once for Comment hint'
+      : 'Tap card to reveal';
+    els.flashcardTapHint.classList.remove('hidden');
+  } else if (state.reviewStage === 1) {
+    els.flashcardTapHint.textContent = 'Tap again for definitions';
+    els.flashcardTapHint.classList.remove('hidden');
+  } else {
+    els.flashcardTapHint.classList.add('hidden');
+  }
+}
+
+function advanceFlashcardStage() {
+  const currentId = state.reviewQueue[state.reviewIndex];
+  const currentEntry = currentId ? wordStorage.findById(currentId) : null;
+  if (!currentEntry) return;
+  const hasComment = Boolean(currentEntry.notes && currentEntry.notes.trim());
+
+  if (state.reviewStage === 0) {
+    state.reviewStage = hasComment ? 1 : 2;
+  } else if (state.reviewStage === 1) {
+    state.reviewStage = 2;
+  } else {
+    state.reviewStage = 0;
+    els.flashcardExamples.open = false;
+  }
+  renderReviewView();
 }
 
 function handleReviewAnswer(mastered) {
@@ -693,7 +762,8 @@ function handleReviewAnswer(mastered) {
   }
 
   state.reviewIndex += 1;
-  state.reviewFlipped = false;
+  state.reviewStage = 0;
+  els.flashcardExamples.open = false;
 
   if (state.reviewIndex >= state.reviewQueue.length) {
     state.reviewComplete = true;
@@ -798,6 +868,10 @@ function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
   els.detailPhonetic.textContent = entry.phonetic || '';
   els.detailTimestamp.textContent = `Added ${formatFullDateTime(entry.createdAt)}`;
 
+  const category = getWordCategory(entry);
+  els.detailCatWord.classList.toggle('active', category === 'word');
+  els.detailCatOther.classList.toggle('active', category === 'other');
+
   const status = getWordStatus(entry);
   if (status === 'mastered') {
     els.detailMasteredBtn.textContent = '✓ Mastered';
@@ -852,11 +926,11 @@ function openDetailSheet(wordId, { autoFocusComment = false } = {}) {
     els.detailEnDefs.innerHTML = '<li>No English explanation yet. Tap Refresh to look up.</li>';
   }
 
-  // Customized Comment — directly editable; shows Save button only when modified
+  // Customized Comment — directly editable; Enter = newline, Cmd/Ctrl+Enter or Save to save
   els.detailCommentInput.value = entry.notes || '';
   els.detailCommentInput.placeholder = state.newWordCommentFlow
-    ? 'Add a comment… (Enter to finish & add next word)'
-    : 'Tap to add a comment… (Enter to save)';
+    ? 'Add a comment… (Enter = new line, ⌘/Ctrl+Enter to finish)'
+    : 'Tap to add a comment… (Enter = new line, ⌘/Ctrl+Enter to save)';
   updateCommentSaveButton();
 
   els.detailReadView.classList.remove('hidden');
@@ -1158,10 +1232,19 @@ els.navReview.addEventListener('click', () => {
   renderList();
 });
 
-els.hideMasteredBtn.addEventListener('click', () => {
-  state.hideMastered = !state.hideMastered;
-  renderList();
-});
+for (const btn of [els.statusFilterAll, els.statusFilterUnmastered, els.statusFilterMastered]) {
+  btn.addEventListener('click', () => {
+    state.statusFilter = btn.dataset.statusFilter;
+    renderList();
+  });
+}
+
+for (const btn of [els.catFilterAll, els.catFilterWord, els.catFilterOther]) {
+  btn.addEventListener('click', () => {
+    state.categoryFilter = btn.dataset.catFilter;
+    renderList();
+  });
+}
 
 // Review mode event handlers
 for (const btn of [els.reviewScopeAll, els.reviewScopeToday, els.reviewScope7d]) {
@@ -1185,18 +1268,119 @@ els.reviewSizePills.addEventListener('click', (e) => {
   renderReviewView();
 });
 
+// Swipe Gesture (Option A: Left = Still Learning, Right = Mastered)
+let swipeStartX = 0;
+let swipeStartY = 0;
+let swipeDx = 0;
+let swipeTracking = false;
+let swipeHorizontal = false;
+let justSwiped = false;
+
+function resetFlashcardSwipeVisuals() {
+  els.flashcard.classList.remove('dragging', 'swiping-left', 'swiping-right');
+  els.flashcard.style.transform = '';
+  els.flashcard.style.opacity = '';
+  els.flashcardSwipeStamp.classList.add('hidden');
+  els.flashcardSwipeStamp.classList.remove('left', 'right');
+}
+
+els.flashcard.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button') || e.target.closest('details')) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  swipeStartX = e.clientX;
+  swipeStartY = e.clientY;
+  swipeDx = 0;
+  swipeTracking = true;
+  swipeHorizontal = false;
+});
+
+els.flashcard.addEventListener('pointermove', (e) => {
+  if (!swipeTracking) return;
+  const dx = e.clientX - swipeStartX;
+  const dy = e.clientY - swipeStartY;
+
+  if (!swipeHorizontal) {
+    if (Math.abs(dx) < 10) return;
+    if (Math.abs(dy) > Math.abs(dx)) {
+      swipeTracking = false;
+      return;
+    }
+    swipeHorizontal = true;
+    els.flashcard.classList.add('dragging');
+    try {
+      els.flashcard.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture unsupported
+    }
+  }
+
+  swipeDx = dx;
+  const rotate = Math.max(-12, Math.min(12, dx * 0.045));
+  els.flashcard.style.transform = `translateX(${dx}px) rotate(${rotate}deg)`;
+
+  if (dx > 24) {
+    els.flashcard.classList.add('swiping-right');
+    els.flashcard.classList.remove('swiping-left');
+    els.flashcardSwipeStamp.textContent = '✓ MASTERED';
+    els.flashcardSwipeStamp.className = 'swipe-stamp right';
+  } else if (dx < -24) {
+    els.flashcard.classList.add('swiping-left');
+    els.flashcard.classList.remove('swiping-right');
+    els.flashcardSwipeStamp.textContent = 'STILL LEARNING';
+    els.flashcardSwipeStamp.className = 'swipe-stamp left';
+  } else {
+    els.flashcard.classList.remove('swiping-left', 'swiping-right');
+    els.flashcardSwipeStamp.classList.add('hidden');
+  }
+});
+
+const finishFlashcardSwipe = () => {
+  if (!swipeTracking) return;
+  swipeTracking = false;
+
+  if (!swipeHorizontal) return;
+  const dx = swipeDx;
+  swipeHorizontal = false;
+  justSwiped = true;
+  setTimeout(() => {
+    justSwiped = false;
+  }, 200);
+
+  const SWIPE_THRESHOLD = 85;
+  els.flashcard.classList.remove('dragging');
+
+  if (Math.abs(dx) >= SWIPE_THRESHOLD) {
+    const isMastered = dx > 0;
+    const exitX = isMastered ? 360 : -360;
+    els.flashcard.style.transform = `translateX(${exitX}px) rotate(${isMastered ? 12 : -12}deg)`;
+    els.flashcard.style.opacity = '0';
+    setTimeout(() => {
+      resetFlashcardSwipeVisuals();
+      handleReviewAnswer(isMastered);
+    }, 160);
+  } else {
+    resetFlashcardSwipeVisuals();
+  }
+};
+
+els.flashcard.addEventListener('pointerup', finishFlashcardSwipe);
+els.flashcard.addEventListener('pointercancel', () => {
+  swipeTracking = false;
+  swipeHorizontal = false;
+  resetFlashcardSwipeVisuals();
+});
+
 els.flashcard.addEventListener('click', (e) => {
-  if (e.target.closest('button')) return;
-  state.reviewFlipped = !state.reviewFlipped;
-  renderReviewView();
+  if (justSwiped) return;
+  if (e.target.closest('button') || e.target.closest('details')) return;
+  advanceFlashcardStage();
 });
 
 els.flashcard.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button') || e.target.closest('details')) return;
   e.preventDefault();
-  state.reviewFlipped = !state.reviewFlipped;
-  renderReviewView();
+  advanceFlashcardStage();
 });
 
 els.flashcardSpeakBtn.addEventListener('click', (e) => {
@@ -1204,13 +1388,6 @@ els.flashcardSpeakBtn.addEventListener('click', (e) => {
   const currentId = state.reviewQueue[state.reviewIndex];
   const entry = currentId ? wordStorage.findById(currentId) : null;
   if (entry) pronounceWord(entry, els.flashcardSpeakBtn);
-});
-
-els.flashcardBackSpeakBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const currentId = state.reviewQueue[state.reviewIndex];
-  const entry = currentId ? wordStorage.findById(currentId) : null;
-  if (entry) pronounceWord(entry, els.flashcardBackSpeakBtn);
 });
 
 els.reviewLearningBtn.addEventListener('click', () => handleReviewAnswer(false));
@@ -1277,6 +1454,21 @@ els.detailAudioBtn.addEventListener('click', () => {
   if (entry) pronounceWord(entry, els.detailAudioBtn);
 });
 
+for (const btn of [els.detailCatWord, els.detailCatOther]) {
+  btn.addEventListener('click', () => {
+    const entry = wordStorage.findById(state.activeWordId);
+    if (!entry) return;
+    const nextCat = btn.dataset.detailCat;
+    if (getWordCategory(entry) === nextCat) return;
+    wordStorage.setCategory(entry.id, nextCat);
+    syncService.schedulePush();
+    els.detailCatWord.classList.toggle('active', nextCat === 'word');
+    els.detailCatOther.classList.toggle('active', nextCat === 'other');
+    renderList();
+    showToast(`Category set to ${nextCat === 'other' ? 'Other' : 'Word'}`);
+  });
+}
+
 els.detailMasteredBtn.addEventListener('click', () => {
   const entry = wordStorage.findById(state.activeWordId);
   if (!entry) return;
@@ -1295,7 +1487,7 @@ els.detailCommentSaveBtn.addEventListener('click', () => {
 });
 
 els.detailCommentInput.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+  if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.isComposing) return;
   e.preventDefault();
   if (state.newWordCommentFlow) {
     const saved = saveInlineComment({ showSavedToast: false });

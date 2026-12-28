@@ -2,6 +2,13 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.8.0 — 2026-12-27
+- **2-Stage Review Reveal**: Tapping a flashcard now reveals your **Comment · 备注** hint first, then full Chinese & English definitions on the second tap (jumps straight to definitions if no comment).
+- **Collapsed Examples in Review**: Added English example sentences collapsed by default (`Examples (N)`) on the Review card.
+- **Swipe Gestures (Option A)**: Swipe left on a flashcard for **Still Learning** or swipe right for **✓ Mastered** with live tilt and stamp feedback.
+- **Mastered & Category Filters**: Replaced `Hide ✓` with **All / Learning / ✓ Mastered** status filters and added **All / Words / Others** category filters (auto-classifying single words vs. multi-word entries, editable in Word Detail).
+- **Multi-Line Comments**: `Enter` now inserts a newline on both mobile and desktop; use `Cmd/Ctrl + Enter` or the inline **Save** button to save.
+
 ## v1.7.2 — 2026-12-16
 - Replaced silent auto-save on close/blur with a **Save / Discard confirmation** when closing with unsaved comment changes (plus an inline **Save** button when dirty) to prevent accidental overwrites.
 - Added gentle 2-minute periodic background sync while the tab is open and signed in.

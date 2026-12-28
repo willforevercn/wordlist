@@ -1,6 +1,16 @@
-export const APP_VERSION = '1.7.2';
+export const APP_VERSION = '1.8.0';
 
 export const VERSION_LOG = [
+  {
+    version: '1.8.0',
+    date: '2026-12-27',
+    changes: [
+      'Upgraded Review flashcard to 2-stage progressive reveal (Tap 1: Comment hint -> Tap 2: full Chinese/English definitions; skips straight to definitions when no comment).',
+      'Added collapsed Examples toggle on Review cards and Option A swipe gestures (Swipe left = Still Learning, Swipe right = Mastered).',
+      'Added All / Learning / ✓ Mastered status filter and All / Words / Others category filter on the main list, plus Word | Other toggle in Word Detail.',
+      'Enabled multi-line comments with Enter = newline and Cmd/Ctrl + Enter (or Save button) to save.',
+    ],
+  },
   {
     version: '1.7.2',
     date: '2026-12-16',
