@@ -2,6 +2,15 @@
 
 All notable changes to **WordLog** are documented in this file.
 
+## v1.9.0 — 2026-12-28
+- **Flashcard Review Modes & Smart Weighted Sampling**: Replaced time-range pills with **Learning / Mix / ✓ Mastered** modes and **All / Words / Others** category filters. Weighted sampling prioritizes frequently missed (`Still Learning`) and long-unreviewed words (with cooldown for recently reviewed cards), with customizable coefficients under **Settings → Review Settings → Smart Sampling Weights**. Reviewing `Mastered` cards adapts button & swipe labels (`Forgot · Re-learn` / `✓ Still Mastered`).
+- **Inline Flashcard Comment Editing**: Edit existing comments (`Edit`) or add new comments (`+ Add comment · 添加备注` at Stage 2) directly on the flashcard without leaving Review.
+- **Simplified Main List Header & Cleaner Cards**: Consolidated Sort (`Newest / Oldest / A → Z / Z → A`), Status (`All / Learning / ✓ Mastered`), and Category (`All / Words / Others`) into a single **Filter** panel with active-filter chips, shrinking the sticky bar from 4 rows to 2 rows. Removed the `Other` badge from main word list cards.
+- **Word Detail Redesign & Spelling Correction**: Auto-expanding full-height Comment box with no internal scrollbar, `Word | Other` toggle pinned to the right of the phonetic row, Added timestamp & `Mastered` toggle moved to the bottom, and inline spelling edit (pencil icon) with automatic re-lookup and cloud-sync tombstone safety.
+- **Batch Add Words**: Added a compact Batch Add button beside `Add` (and automatic multi-line paste detection) with bullet cleanup, duplicate detection, 3-way concurrent dictionary lookup, and live progress bar.
+- **Smart JSON Merge & CSV Export**: Upgraded JSON import to timestamp-based smart merge (`added` + `updated` counts) and added **Export CSV** (`Word, Phonetic, Comment, Status, Added At` with UTF-8 BOM for Excel).
+- **Cleanup**: Fixed stale offline lookup toast message and refreshed `README.md`.
+
 ## v1.8.3 — 2026-12-28
 - **Sticky Input & Filters on Scroll**: Replaced `overflow-x: hidden` with `overflow-x: clip` and pinned the `#words-controls` bar (New Word input, sort, search, and Mastered/Category filters) to the top while scrolling, letting the `WordLog` title row scroll away to maximize mobile list space.
 

@@ -1,6 +1,17 @@
-export const APP_VERSION = '1.8.3';
+export const APP_VERSION = '1.9.0';
 
 export const VERSION_LOG = [
+  {
+    version: '1.9.0',
+    date: '2026-12-28',
+    changes: [
+      'Upgraded Flashcard Review with Learning / Mix / ✓ Mastered modes, All / Words / Others category filter, smart weighted spaced-repetition sampling (with customizable weights in Settings), and inline comment editing right on the flashcard.',
+      'Simplified the Words tab sticky header from 4 rows to 2 rows by consolidating Sort, Status, and Category into a single Filter panel with removable active chips, and removed the "Other" badge from main list cards.',
+      'Redesigned Word Detail layout: auto-expanding full-height Comment box (no internal scroll), Word | Other toggle on the right of the phonetic row, inline spelling correction with auto re-lookup & sync-safe tombstone, and timestamp/Mastered toggle moved to the bottom.',
+      'Added Batch Add Words (icon button + multi-line paste auto-trigger) with 3-way concurrent lookup, smart deduplication, and progress bar.',
+      'Upgraded JSON import to timestamp-based smart merge and added CSV export (Word, Phonetic, Comment, Status, Added At) with UTF-8 BOM.',
+    ],
+  },
   {
     version: '1.8.3',
     date: '2026-12-28',

@@ -1,23 +1,31 @@
 # WordLog — Bilingual iOS Vocabulary Notebook (生词本 PWA)
 
-A lightweight, iOS-friendly Progressive Web App for building your personal English–Chinese vocabulary notebook.
+A lightweight, zero-build, iOS-friendly Progressive Web App for building and reviewing your personal English–Chinese vocabulary notebook.
 
 ## Features
 
-- **Add New Words**: Enter any English word to automatically look up its **English definition** (phonetics, audio pronunciation, parts of speech, examples) and **Chinese explanation**, while automatically recording the exact **date and time** it was added.
-- **Pluggable Dictionary Architecture**: Clean abstraction layer (`js/dictionary/`) so you can swap or add dictionary/translation providers (e.g., Free Dictionary + MyMemory, OpenAI/Gemini, Youdao, or your own backend) without touching the UI or storage code.
-- **Flexible Lookup & Browsing**:
-  - **By Date**: Grouped by date (newest or oldest first) with exact timestamps.
-  - **By Alphabet**: Sorted A–Z or Z–A with letter headers and a quick A–Z jump bar.
-  - **Instant Search**: Filter by English word or English/Chinese explanation.
-- **iOS Ready & Offline Capable**: Supports iOS Safari safe areas, Light/Dark mode, Home Screen installation, offline access to saved words, and JSON export/import backup.
+- **Fast Word Entry & Batch Add**:
+  - Enter any English word or phrase to automatically look up its **English definition** (Free Dictionary API: IPA phonetics, parts of speech, examples) and **Chinese explanation** (static A–Z sharded **ECDICT** 55,180+ word offline dictionary with MyMemory fallback).
+  - **Batch Add**: Tap the batch icon beside `Add` (or paste multiple lines directly) to clean bullets, deduplicate, and look up a whole list at once with live progress.
+  - **Inline Spelling Correction**: Fix typos directly in Word Detail while preserving comments, timestamps, and review history (with automatic re-lookup and sync-safe tombstones).
+- **Clean Vocabulary List & Consolidated Filter**:
+  - Compact 2-row sticky header (Add + Search/Filter) with clean cards showing Word, optional `✓` mastered badge, Phonetic, one-tap pronunciation, and full multi-line comments.
+  - One **Filter** panel consolidates **Sort** (`Newest / Oldest / A → Z / Z → A` + A–Z jump rail), **Status** (`All / Learning / ✓ Mastered`), and **Category** (`All / Words / Others`).
+- **Smart Flashcard Review**:
+  - **Learning / Mix / ✓ Mastered** review modes + **All / Words / Others** category filter.
+  - **Smart Weighted Sampling**: Prioritizes frequently missed (`Still Learning`) and long-unreviewed words with cooldown for recently reviewed cards; tune weights anytime in **Settings → Review Settings**.
+  - **2-Stage Progressive Reveal & Swipe Gestures**: Tap once for your Comment hint, tap again for full definitions & collapsed examples; swipe left (`Still Learning` / `Forgot · Re-learn`) or right (`✓ Mastered` / `✓ Still Mastered`), or edit comments inline on the card.
+- **Google Drive Cloud Sync & Backup**:
+  - Private two-way sync to your own Google Drive `appDataFolder` (`drive.appdata` scope only) with soft-delete tombstones and automatic background sync.
+  - Full **JSON Export / Smart Merge Import** and **CSV Export** (`Word, Phonetic, Comment, Status, Added At`, Excel-ready UTF-8 BOM).
+- **iOS Ready & Offline Capable**: Supports iOS Safari safe areas, Light/Dark mode, Home Screen installation, reliable synchronous Web Speech pronunciation, and offline PWA caching.
 
 ## Run Locally
 
 No build step or Node.js required. From the project root:
 
 ```bash
-python3 -m http.server 8080
+python -m http.server 8080
 ```
 
 Then open `http://localhost:8080` in your browser.
@@ -26,15 +34,8 @@ Then open `http://localhost:8080` in your browser.
 
 GitHub Pages provides free HTTPS hosting, which is required for iOS PWA installation and offline caching.
 
-1. Create a new repository on GitHub (e.g. `wordlist`).
-2. Push this repo to GitHub:
-   ```bash
-   git remote add origin https://github.com/<your-username>/wordlist.git
-   git push -u origin main
-   ```
-3. In your GitHub repo, go to **Settings → Pages**:
-   - Under **Build and deployment → Source**, select **GitHub Actions**.
-   - The included workflow (`.github/workflows/deploy.yml`) will automatically publish the app to `https://<your-username>.github.io/wordlist/`.
+1. In your GitHub repo, go to **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
+2. The included workflow (`.github/workflows/deploy.yml`) builds and publishes the app to `https://<your-username>.github.io/wordlist/`.
 
 ## Install on iPhone / iPad
 
@@ -45,8 +46,6 @@ GitHub Pages provides free HTTPS hosting, which is required for iOS PWA installa
 
 ## Switching Dictionary Providers
 
-See `js/dictionary/README` comments in `js/dictionary/index.js`:
-
 1. Create a new class extending `DictionaryProvider` in `js/dictionary/providers/` that implements `lookup(word)` and returns a normalized `WordLookupResult`.
 2. Register it in `js/dictionary/index.js` via `dictionaryService.register(new MyProvider())`.
 3. Select it as the default (or switch at runtime in the app's **Settings** sheet).
@@ -55,19 +54,7 @@ See `js/dictionary/README` comments in `js/dictionary/index.js`:
 
 WordLog includes a pluggable sync layer (`js/sync/`) with **Google Drive (`appDataFolder`)** built in. Words are saved to a private, hidden app folder in each signed-in user's own Google Drive (`drive.appdata` scope—the app cannot access any other Drive files).
 
-Only the app owner needs to do this one-time setup (~3 minutes):
-
-1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a new project (e.g. `wordlog-app`).
-2. Go to **APIs & Services → Library**, search for **Google Drive API**, and click **Enable**.
-3. Go to **APIs & Services → OAuth consent screen**:
-   - Choose **External** and fill in App Name (`WordLog`) and your email.
-   - Under **Scopes**, add `https://www.googleapis.com/auth/drive.appdata`.
-   - Under **Test users**, add your Gmail address (and any friends/family Gmail addresses you want to share the app with—up to 100 in Testing mode, no Google review needed).
-4. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID**:
-   - Application type: **Web application**.
-   - **Authorized JavaScript origins**: add `https://willforevercn.github.io` (and `http://localhost:8080` if you want to test sync locally).
-   - Click **Create** and copy the **Client ID** (`...apps.googleusercontent.com`).
-5. Use the Client ID:
-   - **For yourself right away**: Open **Settings → Cloud Sync → Google OAuth Client ID Setup**, paste your Client ID, and click **Save Client ID**.
-   - **For friends & family (zero setup for them)**: Paste the public Client ID into `DEFAULT_GOOGLE_CLIENT_ID` in `js/sync/config.js` and push to `main`.
-
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project, then enable **Google Drive API**.
+2. Configure the **OAuth consent screen** (`External`, scope `https://www.googleapis.com/auth/drive.appdata`, add your Gmail under Test users).
+3. Under **Credentials → Create Credentials → OAuth client ID** (`Web application`), add your authorized JavaScript origin (e.g. `https://willforevercn.github.io`, and `http://localhost:8080` for local testing).
+4. Paste the Client ID in **Settings → Cloud Sync → Google OAuth Client ID Setup** (or into `DEFAULT_GOOGLE_CLIENT_ID` in `js/sync/config.js`).
