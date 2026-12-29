@@ -15,7 +15,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
-  <link rel="stylesheet" href="css/style.css?v=1.8.3" />
+  <link rel="stylesheet" href="css/style.css?v=1.9.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -46,70 +46,100 @@
       </div>
     </header>
 
-    <!-- Words-only Sticky Controls -->
+    <!-- Words-only Sticky Controls (Simplified 2-row bar + Consolidated Filter Panel) -->
     <div id="words-controls" class="words-controls">
-      <!-- Add New Word Form -->
-        <form id="add-word-form" class="add-form" autocomplete="off">
+      <!-- Row 1: Add New Word + Batch Add -->
+      <form id="add-word-form" class="add-form" autocomplete="off">
+        <input
+          id="new-word-input"
+          type="text"
+          inputmode="text"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="true"
+          placeholder="Add a new English word…"
+          aria-label="New English word"
+          required
+        />
+        <button id="batch-add-btn" type="button" class="batch-icon-btn" aria-label="Batch add words" title="Batch Add">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="15" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            <line x1="19" y1="15" x2="19" y2="21"></line>
+            <line x1="16" y1="18" x2="22" y2="18"></line>
+          </svg>
+        </button>
+        <button id="add-word-btn" type="submit" class="primary-btn">
+          <span class="btn-label">Add</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <!-- Row 2: Search + Consolidated Filter Button -->
+      <div id="list-search-row" class="search-row">
+        <div class="search-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
           <input
-            id="new-word-input"
-            type="text"
-            inputmode="text"
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck="true"
-            placeholder="Add a new English word…"
-            aria-label="New English word"
-            required
+            id="search-input"
+            type="search"
+            placeholder="Search words or meanings…"
+            aria-label="Search saved words"
           />
-          <button id="add-word-btn" type="submit" class="primary-btn">
-            <span class="btn-label">Add</span>
-            <span class="spinner" aria-hidden="true"></span>
-          </button>
-        </form>
-
-        <!-- Controls: Sort Mode + Sort Direction -->
-        <div class="controls-bar">
-          <div class="segmented-control" role="tablist" aria-label="Sort words">
-            <button id="tab-date" class="segment active" type="button" role="tab" aria-selected="true" data-mode="date">
-              By Date
-            </button>
-            <button id="tab-alpha" class="segment" type="button" role="tab" aria-selected="false" data-mode="alpha">
-              By A–Z
-            </button>
-          </div>
-
-          <button id="sort-dir-btn" class="pill-btn" type="button" title="Toggle sort direction">
-            Newest
-          </button>
         </div>
+        <button id="list-filter-toggle-btn" class="filter-toggle-btn" type="button" aria-expanded="false" aria-controls="list-filter-panel">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span>Filter</span>
+          <span id="list-filter-badge" class="filter-badge hidden">0</span>
+        </button>
+      </div>
 
-        <div id="list-search-row" class="search-row">
-          <div class="search-wrap">
-            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Search words or meanings…"
-              aria-label="Search saved words"
-            />
+      <!-- Active Non-Default Filter Chips (hidden when all defaults) -->
+      <div id="list-active-chips" class="active-chips-row hidden" aria-label="Active filters"></div>
+
+      <!-- Consolidated Sort & Filter Drawer -->
+      <div id="list-filter-panel" class="filter-panel hidden" role="region" aria-label="Sort and filter options">
+        <div class="filter-group">
+          <div class="filter-group-label">Sort · 排序</div>
+          <div class="filter-grid cols-4">
+            <button type="button" class="filter-opt active" data-sort-preset="date-desc">Newest</button>
+            <button type="button" class="filter-opt" data-sort-preset="date-asc">Oldest</button>
+            <button type="button" class="filter-opt" data-sort-preset="alpha-asc">A → Z</button>
+            <button type="button" class="filter-opt" data-sort-preset="alpha-desc">Z → A</button>
           </div>
         </div>
 
-        <div class="list-filters-bar">
-          <div class="mini-segmented" role="tablist" aria-label="Filter by mastery status">
-            <button id="status-filter-all" class="mini-seg active" type="button" data-status-filter="all">All</button>
-            <button id="status-filter-unmastered" class="mini-seg" type="button" data-status-filter="unmastered">Learning</button>
-            <button id="status-filter-mastered" class="mini-seg" type="button" data-status-filter="mastered">✓ Mastered</button>
-          </div>
-          <div class="mini-segmented" role="tablist" aria-label="Filter by category">
-            <button id="cat-filter-all" class="mini-seg active" type="button" data-cat-filter="all">All</button>
-            <button id="cat-filter-word" class="mini-seg" type="button" data-cat-filter="word">Words</button>
-            <button id="cat-filter-other" class="mini-seg" type="button" data-cat-filter="other">Others</button>
+        <div class="filter-group">
+          <div class="filter-group-label">Status · 掌握状态</div>
+          <div class="filter-grid cols-3">
+            <button id="status-filter-all" type="button" class="filter-opt active" data-status-filter="all">All</button>
+            <button id="status-filter-unmastered" type="button" class="filter-opt" data-status-filter="unmastered">Learning</button>
+            <button id="status-filter-mastered" type="button" class="filter-opt" data-status-filter="mastered">✓ Mastered</button>
           </div>
         </div>
+
+        <div class="filter-group">
+          <div class="filter-group-label">Category · 分类</div>
+          <div class="filter-grid cols-3">
+            <button id="cat-filter-all" type="button" class="filter-opt active" data-cat-filter="all">All</button>
+            <button id="cat-filter-word" type="button" class="filter-opt" data-cat-filter="word">Words</button>
+            <button id="cat-filter-other" type="button" class="filter-opt" data-cat-filter="other">Others</button>
+          </div>
+        </div>
+
+        <div class="filter-panel-footer">
+          <button id="list-filter-reset-btn" type="button" class="text-muted-btn">Reset defaults</button>
+          <button id="list-filter-done-btn" type="button" class="filter-done-btn">Done</button>
+        </div>
+      </div>
     </div>
 
     <!-- Main Content -->
@@ -124,19 +154,24 @@
 
       <!-- Flashcard Review View -->
       <section id="review-view" class="review-view hidden" aria-label="Flashcard Review">
+        <!-- Row 1: Learning / Mix / Mastered + Round Size -->
         <div class="review-toolbar">
-          <div class="review-scope-pills" role="tablist" aria-label="Review time range">
-            <button id="review-scope-all" class="scope-pill active" type="button" data-scope="all">
-              All <span id="scope-count-all" class="scope-count">0</span>
-            </button>
-            <button id="review-scope-today" class="scope-pill" type="button" data-scope="today">
-              Today <span id="scope-count-today" class="scope-count">0</span>
-            </button>
-            <button id="review-scope-7d" class="scope-pill" type="button" data-scope="7d">
-              7 Days <span id="scope-count-7d" class="scope-count">0</span>
-            </button>
+          <div class="mini-segmented review-mode-seg" role="tablist" aria-label="Review mode">
+            <button id="review-mode-learning" class="mini-seg active" type="button" role="tab" aria-selected="true" data-review-mode="learning">Learning</button>
+            <button id="review-mode-mix" class="mini-seg" type="button" role="tab" aria-selected="false" data-review-mode="mix">Mix</button>
+            <button id="review-mode-mastered" class="mini-seg" type="button" role="tab" aria-selected="false" data-review-mode="mastered">✓ Mastered</button>
           </div>
           <div id="review-size-pills" class="review-size-pills" aria-label="Cards per round"></div>
+        </div>
+
+        <!-- Row 2: Category Filter + Pool Summary -->
+        <div class="review-subbar">
+          <div class="mini-segmented" role="tablist" aria-label="Review category filter">
+            <button id="review-cat-all" class="mini-seg active" type="button" data-review-cat="all">All</button>
+            <button id="review-cat-word" class="mini-seg" type="button" data-review-cat="word">Words</button>
+            <button id="review-cat-other" class="mini-seg" type="button" data-review-cat="other">Others</button>
+          </div>
+          <span id="review-pool-summary" class="review-pool-summary"></span>
         </div>
 
         <div id="review-progress-wrap" class="review-progress-wrap hidden">
@@ -155,7 +190,10 @@
 
             <!-- Word Header (always visible) -->
             <div id="flashcard-header" class="flashcard-face">
-              <div id="flashcard-status-tag" class="status-pill"></div>
+              <div class="flashcard-badges-row">
+                <div id="flashcard-status-tag" class="status-pill"></div>
+                <span id="flashcard-cat-badge" class="cat-badge hidden">Other</span>
+              </div>
               <div id="flashcard-word" class="flashcard-word"></div>
               <div class="flashcard-phonetic-row">
                 <span id="flashcard-phonetic" class="phonetic"></span>
@@ -169,10 +207,29 @@
               </div>
             </div>
 
-            <!-- Stage 1: Comment Hint -->
+            <!-- Stage 1 & Inline Comment Editor -->
             <div id="flashcard-stage-comment" class="flashcard-reveal-block hidden">
-              <h4>Comment · 备注</h4>
-              <p id="flashcard-back-comment" class="comment-text"></p>
+              <div class="section-header-row">
+                <h4>Comment · 备注</h4>
+                <button id="flashcard-comment-edit-btn" class="text-action-btn hidden" type="button">Edit</button>
+              </div>
+              <p id="flashcard-back-comment" class="comment-text hidden"></p>
+              <button id="flashcard-add-comment-btn" class="flashcard-add-comment-btn hidden" type="button">
+                + Add comment · 添加备注
+              </button>
+              <div id="flashcard-comment-editor" class="flashcard-comment-editor hidden">
+                <textarea
+                  id="flashcard-comment-textarea"
+                  class="inline-comment-input"
+                  rows="2"
+                  placeholder="Add a mnemonic or note… (Enter = new line, ⌘/Ctrl+Enter to save)"
+                  aria-label="Edit flashcard comment"
+                ></textarea>
+                <div class="flashcard-comment-actions">
+                  <button id="flashcard-comment-cancel-btn" class="mini-action-btn secondary" type="button">Cancel</button>
+                  <button id="flashcard-comment-save-btn" class="mini-action-btn primary" type="button">Save</button>
+                </div>
+              </div>
             </div>
 
             <!-- Stage 2: Full Definitions + Collapsed Examples -->
@@ -205,7 +262,7 @@
               ✓ Mastered
             </button>
           </div>
-          <div class="swipe-caption">← Swipe left: Still Learning · Swipe right: Mastered →</div>
+          <div id="review-swipe-caption" class="swipe-caption">← Swipe left: Still Learning · Swipe right: Mastered →</div>
         </div>
 
         <div id="review-complete" class="review-complete hidden">
@@ -220,12 +277,12 @@
         <div id="review-empty" class="empty-state hidden">
           <div class="empty-icon" aria-hidden="true">🎉</div>
           <h2 id="review-empty-title">All caught up!</h2>
-          <p id="review-empty-desc">No unmastered words in this time range.</p>
+          <p id="review-empty-desc">No words available in this review filter.</p>
         </div>
       </section>
     </main>
 
-    <!-- Quick A-Z Jump Rail (visible in Alphabetical view) -->
+    <!-- Quick A-Z Jump Rail (visible in Alphabetical sort) -->
     <nav id="alpha-rail" class="alpha-rail hidden" aria-label="Alphabet quick jump"></nav>
 
     <!-- Native iOS Bottom Tab Bar -->
@@ -256,14 +313,51 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Word Detail / Edit Sheet -->
+  <!-- Word Detail Sheet -->
   <div id="detail-backdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detail-word-title">
     <div class="sheet">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-header">
-        <div>
-          <h2 id="detail-word-title"></h2>
-          <div class="detail-meta-row">
+      <div class="sheet-header detail-sheet-header">
+        <div class="detail-header-top">
+          <div class="detail-title-col">
+            <div id="detail-title-display" class="detail-title-display">
+              <h2 id="detail-word-title"></h2>
+              <button id="detail-edit-word-btn" class="inline-edit-icon-btn" type="button" aria-label="Edit spelling" title="Edit spelling">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </button>
+            </div>
+            <div id="detail-title-editor" class="detail-title-editor hidden">
+              <input
+                id="detail-rename-input"
+                type="text"
+                autocapitalize="none"
+                autocorrect="off"
+                spellcheck="true"
+                aria-label="Correct word spelling"
+              />
+              <div class="detail-rename-actions">
+                <button id="detail-rename-save-btn" class="mini-action-btn primary" type="button">Save &amp; Refresh</button>
+                <button id="detail-rename-cancel-btn" class="mini-action-btn secondary" type="button">Cancel</button>
+              </div>
+            </div>
+          </div>
+          <div class="sheet-header-actions">
+            <button id="detail-relookup-btn" class="icon-btn" type="button" aria-label="Refresh definition" title="Refresh definition">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+            <button id="detail-close-btn" class="icon-btn" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+
+        <div class="detail-meta-row">
+          <div class="detail-phonetic-group">
             <span id="detail-phonetic" class="phonetic"></span>
             <button id="detail-audio-btn" class="card-speak-btn" type="button" aria-label="Pronounce word" title="Pronounce">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -273,32 +367,14 @@
               </svg>
             </button>
           </div>
-        </div>
-        <div class="sheet-header-actions">
-          <button id="detail-relookup-btn" class="icon-btn" type="button" aria-label="Refresh definition" title="Refresh definition">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-          </button>
-          <button id="detail-close-btn" class="icon-btn" type="button" aria-label="Close">✕</button>
+          <div class="mini-segmented" role="tablist" aria-label="Word category">
+            <button id="detail-cat-word" class="mini-seg active" type="button" data-detail-cat="word">Word</button>
+            <button id="detail-cat-other" class="mini-seg" type="button" data-detail-cat="other">Other</button>
+          </div>
         </div>
       </div>
 
       <div id="detail-body" class="sheet-body">
-        <div class="detail-pill-row">
-          <div id="detail-timestamp" class="timestamp-pill"></div>
-          <div class="detail-pill-controls">
-            <div class="mini-segmented" role="tablist" aria-label="Word category">
-              <button id="detail-cat-word" class="mini-seg active" type="button" data-detail-cat="word">Word</button>
-              <button id="detail-cat-other" class="mini-seg" type="button" data-detail-cat="other">Other</button>
-            </div>
-            <button id="detail-mastered-btn" class="status-toggle-btn" type="button"></button>
-          </div>
-        </div>
-
-        <!-- Read View -->
         <div id="detail-read-view">
           <section id="detail-comment-section" class="detail-section comment-section">
             <div class="section-header-row">
@@ -308,7 +384,7 @@
             <textarea
               id="detail-comment-input"
               class="inline-comment-input"
-              rows="2"
+              rows="1"
               placeholder="Tap to add a comment… (Enter = new line, ⌘/Ctrl+Enter to save)"
               aria-label="Customized comment"
             ></textarea>
@@ -335,6 +411,53 @@
             <button id="detail-done-btn" class="primary-btn" type="button">Done</button>
             <button id="detail-delete-btn" class="danger-btn" type="button">Delete</button>
           </div>
+
+          <div class="detail-footer-meta">
+            <div id="detail-timestamp" class="timestamp-pill"></div>
+            <button id="detail-mastered-btn" class="status-toggle-btn" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Add Sheet -->
+  <div id="batch-backdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batch-title">
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="batch-title">Batch Add Words</h2>
+        <button id="batch-close-btn" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="sheet-body">
+        <p class="help-text">Paste one English word or phrase per line. Leading bullets (<code>-</code>, <code>•</code>, <code>1.</code>) and duplicates are cleaned automatically.</p>
+        <textarea
+          id="batch-word-input"
+          class="batch-textarea"
+          rows="7"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="true"
+          placeholder="serendipity&#10;ephemeral&#10;rule of thumb"
+          aria-label="Words to add, one per line"
+        ></textarea>
+
+        <div id="batch-parse-summary" class="batch-parse-summary">0 words ready</div>
+
+        <div id="batch-progress-wrap" class="batch-progress-wrap hidden">
+          <div class="review-progress-meta">
+            <span id="batch-progress-label">Looking up…</span>
+            <span id="batch-progress-pct" class="review-pool-hint">0%</span>
+          </div>
+          <div class="review-progress-track">
+            <div id="batch-progress-bar" class="review-progress-bar"></div>
+          </div>
+        </div>
+
+        <div class="sheet-actions batch-actions">
+          <button id="batch-submit-btn" class="primary-btn" type="button" disabled>Add Words</button>
+          <button id="batch-cancel-btn" class="secondary-btn" type="button">Cancel</button>
         </div>
       </div>
     </div>
@@ -382,7 +505,7 @@
         </section>
 
         <section class="detail-section">
-          <h3>Review Round Size</h3>
+          <h3>Review Settings</h3>
           <p class="help-text">Choose up to 2 quick-select round sizes shown on the Review screen (default: 10 / 20).</p>
           <div class="round-size-grid">
             <label>
@@ -408,6 +531,53 @@
               </select>
             </label>
           </div>
+
+          <details id="review-weights-details" class="setup-details">
+            <summary>Smart Sampling Weights · 抽词权重设置</summary>
+            <div class="weights-panel">
+              <div class="weight-control">
+                <div class="weight-header">
+                  <label for="weight-mix-pct">Mix Mastered Ratio (旧词比例)</label>
+                  <span id="weight-mix-pct-val" class="weight-value">20%</span>
+                </div>
+                <input id="weight-mix-pct" class="weight-range" type="range" min="10" max="50" step="5" value="20" />
+              </div>
+
+              <div class="weight-control">
+                <div class="weight-header">
+                  <label for="weight-struggle">Still Learning Boost (困难词加权)</label>
+                  <span id="weight-struggle-val" class="weight-value">+0.45</span>
+                </div>
+                <input id="weight-struggle" class="weight-range" type="range" min="0" max="1.5" step="0.05" value="0.45" />
+              </div>
+
+              <div class="weight-control">
+                <div class="weight-header">
+                  <label for="weight-overdue">Overdue Max Boost (14天+上限)</label>
+                  <span id="weight-overdue-val" class="weight-value">3.0×</span>
+                </div>
+                <input id="weight-overdue" class="weight-range" type="range" min="1" max="5" step="0.5" value="3.0" />
+              </div>
+
+              <div class="weight-control">
+                <div class="weight-header">
+                  <label for="weight-new">New Word Priority (新词基准)</label>
+                  <span id="weight-new-val" class="weight-value">1.5×</span>
+                </div>
+                <input id="weight-new" class="weight-range" type="range" min="0.5" max="4" step="0.1" value="1.5" />
+              </div>
+
+              <div class="weight-control">
+                <div class="weight-header">
+                  <label for="weight-cooldown">Recent Cooldown (10分钟冷却)</label>
+                  <span id="weight-cooldown-val" class="weight-value">0.35×</span>
+                </div>
+                <input id="weight-cooldown" class="weight-range" type="range" min="0.05" max="1" step="0.05" value="0.35" />
+              </div>
+
+              <button id="review-weights-reset-btn" class="secondary-btn small-reset-btn" type="button">Reset Defaults</button>
+            </div>
+          </details>
         </section>
 
         <section class="detail-section">
@@ -427,9 +597,10 @@
 
         <section class="detail-section">
           <h3>Backup & Restore</h3>
-          <p class="help-text">Words are stored locally on this device. Export a JSON backup anytime.</p>
-          <div class="sheet-actions">
+          <p class="help-text">Export full JSON (smart timestamp merge on import) or a clean CSV (Word, Phonetic, Comment, Status, Added At).</p>
+          <div class="sheet-actions backup-actions">
             <button id="export-btn" class="secondary-btn" type="button">Export JSON</button>
+            <button id="export-csv-btn" class="secondary-btn" type="button">Export CSV</button>
             <label class="secondary-btn file-btn">
               Import JSON
               <input id="import-file-input" type="file" accept="application/json,.json" hidden />
@@ -454,6 +625,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=1.8.3"></script>
+  <script type="module" src="js/app.js?v=1.9.0"></script>
 </body>
 </html>

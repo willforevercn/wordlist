@@ -192,6 +192,73 @@ export const wordStorage = {
     return this.update(id, { category });
   },
 
+  /**
+   * Renames a word's spelling while preserving timestamps, comments, and review history.
+   * When the normalized spelling changes, writes a soft-delete tombstone for the old
+   * spelling so cloud sync does not resurrect the typo from other devices.
+   */
+  rename(id, nextWordRaw) {
+    const nextWord = String(nextWordRaw || '').trim();
+    if (!nextWord) {
+      return { error: 'empty' };
+    }
+
+    const entries = loadRaw();
+    const index = entries.findIndex((item) => item.id === id && !item.deletedAt);
+    if (index === -1) return { error: 'not_found' };
+
+    const current = entries[index];
+    const nextNormalized = nextWord.toLowerCase();
+    const spellingChanged = nextNormalized !== current.normalized;
+
+    if (spellingChanged) {
+      const duplicate = entries.find(
+        (item) => item.id !== id && !item.deletedAt && item.normalized === nextNormalized
+      );
+      if (duplicate) {
+        return { error: 'duplicate', existing: duplicate };
+      }
+    }
+
+    const now = new Date().toISOString();
+    const prevAutoCat = inferCategory(current.word);
+    const nextCategory =
+      !current.category || current.category === prevAutoCat
+        ? inferCategory(nextWord)
+        : current.category;
+
+    const updated = {
+      ...current,
+      word: nextWord,
+      normalized: nextNormalized,
+      category: nextCategory,
+      updatedAt: now,
+      deletedAt: null,
+    };
+    entries[index] = updated;
+
+    if (spellingChanged) {
+      // Remove any stale tombstone for the target spelling
+      for (let i = entries.length - 1; i >= 0; i -= 1) {
+        if (i !== index && entries[i].deletedAt && entries[i].normalized === nextNormalized) {
+          entries.splice(i, 1);
+        }
+      }
+      // Leave a tombstone for the old spelling so remote sync deletes the typo
+      entries.push({
+        id: generateId(),
+        word: current.word,
+        normalized: current.normalized,
+        createdAt: current.createdAt,
+        updatedAt: now,
+        deletedAt: now,
+      });
+    }
+
+    saveRaw(entries);
+    return { entry: updated, spellingChanged };
+  },
+
   exportJson() {
     return JSON.stringify(
       {
@@ -204,6 +271,56 @@ export const wordStorage = {
     );
   },
 
+  exportCsv() {
+    const escapeCsvField = (value) => {
+      const str = String(value ?? '');
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    };
+
+    const formatCsvDateTime = (isoString) => {
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return '';
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${day} ${hh}:${mm}`;
+    };
+
+    const sorted = [...this.getAll()].sort((a, b) => {
+      const ta = new Date(a.createdAt).getTime() || 0;
+      const tb = new Date(b.createdAt).getTime() || 0;
+      return tb - ta;
+    });
+
+    const header = ['Word', 'Phonetic', 'Comment', 'Status', 'Added At'];
+    const rows = [header.join(',')];
+
+    for (const entry of sorted) {
+      const statusRaw = getWordStatus(entry);
+      const statusLabel =
+        statusRaw === 'mastered' ? 'Mastered' : statusRaw === 'learning' ? 'Learning' : 'New';
+      rows.push(
+        [
+          entry.word,
+          entry.phonetic || '',
+          entry.notes || '',
+          statusLabel,
+          formatCsvDateTime(entry.createdAt),
+        ]
+          .map(escapeCsvField)
+          .join(',')
+      );
+    }
+
+    // Include UTF-8 BOM so Excel opens Chinese comments cleanly
+    return `\uFEFF${rows.join('\r\n')}`;
+  },
+
   importJson(jsonText) {
     const parsed = JSON.parse(jsonText);
     const incoming = Array.isArray(parsed) ? parsed : parsed?.words;
@@ -212,18 +329,27 @@ export const wordStorage = {
     }
 
     const existing = loadRaw();
-    const byNormalized = new Map(
-      existing.filter((e) => !e.deletedAt).map((e) => [e.normalized, e])
-    );
+    const activeIndexByNorm = new Map();
+    existing.forEach((e, idx) => {
+      if (!e.deletedAt && e.normalized) {
+        activeIndexByNorm.set(e.normalized, idx);
+      }
+    });
+
     let addedCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
 
     for (const item of incoming) {
+      if (item?.deletedAt) continue;
       const word = String(item?.word || '').trim();
       if (!word) continue;
       const normalized = word.toLowerCase();
-      if (byNormalized.has(normalized)) continue;
+      const now = new Date().toISOString();
+      const incomingCreatedAt = item.createdAt || now;
+      const incomingUpdatedAt = item.updatedAt || incomingCreatedAt;
 
-      const entry = {
+      const normalizedEntry = {
         id: item.id || generateId(),
         word,
         normalized,
@@ -244,20 +370,59 @@ export const wordStorage = {
         masteredAt: item.masteredAt || null,
         reviewCount: Number(item.reviewCount) || 0,
         lastReviewedAt: item.lastReviewedAt || null,
-        createdAt: item.createdAt || new Date().toISOString(),
-        updatedAt: item.updatedAt || new Date().toISOString(),
+        createdAt: incomingCreatedAt,
+        updatedAt: incomingUpdatedAt,
         deletedAt: null,
       };
+
+      if (activeIndexByNorm.has(normalized)) {
+        const idx = activeIndexByNorm.get(normalized);
+        const local = existing[idx];
+        const localTs = new Date(local.updatedAt || local.createdAt || 0).getTime() || 0;
+        const incomingTs = new Date(incomingUpdatedAt).getTime() || 0;
+
+        if (incomingTs > localTs) {
+          const localCreatedTs = new Date(local.createdAt || 0).getTime() || 0;
+          const incCreatedTs = new Date(incomingCreatedAt).getTime() || 0;
+          const earliestCreated =
+            localCreatedTs && incCreatedTs
+              ? localCreatedTs <= incCreatedTs
+                ? local.createdAt
+                : incomingCreatedAt
+              : local.createdAt || incomingCreatedAt;
+
+          existing[idx] = {
+            ...local,
+            ...normalizedEntry,
+            id: local.id,
+            createdAt: earliestCreated,
+            deletedAt: null,
+          };
+          updatedCount += 1;
+        } else {
+          skippedCount += 1;
+        }
+        continue;
+      }
+
       // Remove any stale tombstone for this word
       const staleIdx = existing.findIndex((e) => e.normalized === normalized && e.deletedAt);
-      if (staleIdx !== -1) existing.splice(staleIdx, 1);
-      existing.push(entry);
-      byNormalized.set(normalized, entry);
+      if (staleIdx !== -1) {
+        existing.splice(staleIdx, 1);
+        // Rebuild index map after splice
+        activeIndexByNorm.clear();
+        existing.forEach((e, idx) => {
+          if (!e.deletedAt && e.normalized) activeIndexByNorm.set(e.normalized, idx);
+        });
+      }
+
+      existing.push(normalizedEntry);
+      activeIndexByNorm.set(normalized, existing.length - 1);
       addedCount += 1;
     }
 
     saveRaw(existing);
-    return { addedCount, totalCount: this.getAll().length };
+    return { addedCount, updatedCount, skippedCount, totalCount: this.getAll().length };
   },
 };
 
